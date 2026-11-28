@@ -29,7 +29,7 @@ begin
     insert into public.payments (order_id, payment_method, amount) values (o, p_method, p_sub + p_fee);
     return o;
   end $f$;
-  create function pg_temp.outstanding(p_rest bigint) returns numeric language sql as
+  create function pg_temp.outstanding(p_rest bigint) returns numeric language sql security definer as
     $f$ select (private.restaurant_balance(p_rest) ->> 'outstanding')::numeric $f$;
 
   insert into auth.users (id, email, aud, role, raw_user_meta_data)

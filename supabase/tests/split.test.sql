@@ -30,7 +30,7 @@ begin
     insert into public.payments (order_id, payment_method, amount) values (o, p_method, p_sub + p_fee);
     return o;
   end $f$;
-  create function pg_temp.outstanding(p_rest bigint) returns numeric language sql as
+  create function pg_temp.outstanding(p_rest bigint) returns numeric language sql security definer as
     $f$ select (private.restaurant_balance(p_rest) ->> 'outstanding')::numeric $f$;
   create function pg_temp.rates(p_rest bigint, p_food numeric, p_delivery numeric) returns void language plpgsql as
     $f$ begin update public.restaurants set commission_percent = p_food, delivery_commission_percent = p_delivery where id = p_rest; end $f$;
