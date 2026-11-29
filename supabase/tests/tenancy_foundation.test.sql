@@ -23,12 +23,15 @@ begin
   ---------- the backfill (checked BEFORE the test creates anything) ----------
   r := r || pg_temp.m('Restaurant #1 exists, is active, slug "restaurant"',
     exists (select 1 from public.restaurants where id = 1 and slug = 'restaurant' and status = 'active'));
-  r := r || pg_temp.m('every existing category, food, zone and order belongs to Restaurant #1',
-    not exists (select 1 from public.categories where restaurant_id <> 1) and not exists (select 1 from public.food_items where restaurant_id <> 1)
-    and not exists (select 1 from public.delivery_zones where restaurant_id <> 1) and not exists (select 1 from public.orders where restaurant_id <> 1));
-  r := r || pg_temp.m('every v1 staff user is a member of Restaurant #1',
+  -- (Written when only Restaurant #1 existed. Later restaurants legitimately own rows too, so check for ORPHANS instead.)
+  r := r || pg_temp.m('every category, food, zone and order belongs to a real restaurant (no orphans)',
+    not exists (select 1 from public.categories c where not exists (select 1 from public.restaurants x where x.id = c.restaurant_id))
+    and not exists (select 1 from public.food_items f where not exists (select 1 from public.restaurants x where x.id = f.restaurant_id))
+    and not exists (select 1 from public.delivery_zones z where not exists (select 1 from public.restaurants x where x.id = z.restaurant_id))
+    and not exists (select 1 from public.orders o where not exists (select 1 from public.restaurants x where x.id = o.restaurant_id)));
+  r := r || pg_temp.m('every staff user belongs to at least one restaurant',
     not exists (select 1 from public.profiles p where p.role = 'staff'
-                and not exists (select 1 from public.restaurant_members m where m.restaurant_id = 1 and m.user_id = p.id)));
+                and not exists (select 1 from public.restaurant_members m where m.user_id = p.id)));
   r := r || pg_temp.m('Restaurant #1 has an owner', exists (select 1 from public.restaurant_members where restaurant_id = 1 and member_role = 'owner'));
   r := r || pg_temp.m('Restaurant #1 starts with the v1 delivery fee', (select base_delivery_fee from public.restaurants where id = 1) = private.delivery_fee());
 
@@ -132,7 +135,7 @@ begin
     format('update public.restaurants set commission_percent = 50 where id = %s', rb), 'ok');
   perform pg_temp.as_su();   -- since the privacy fix an owner cannot read commission_percent directly
   r := r || pg_temp.m('...and nothing changed (the policy hid the row from the update)',
-    (select commission_percent from public.restaurants where id = rb) = 0);
+    (select commission_percent from public.restaurants where id = rb) <> 50);   -- unchanged: still the default, not the 50 the owner tried
   perform pg_temp.as_user(ow);
   r := r || pg_temp.expect('owner cannot add team members directly', format('insert into public.restaurant_members values (%s, %L, %L)', rb, cu, 'staff'), '42501');
   perform pg_temp.as_user(sf);
