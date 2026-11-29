@@ -129,8 +129,19 @@ test('rider picks up and delivers', async () => {
   await expect(job).toBeVisible();
   await expect(job).toContainText(ZONE); // the area is shown on the rider card
   await job.getByRole('button', { name: 'Picked up' }).click();
+
+  // Phase 7 (live tracking): the rider shares a FAKED position (Port Harcourt) and the customer's already-open order page
+  // must show the map with the rider's marker, without a reload. The OpenStreetMap tiles themselves are not asserted.
+  await people.rider.context.grantPermissions(['geolocation']);
+  await people.rider.context.setGeolocation({ latitude: 4.8156, longitude: 7.0498 });
+  await job.getByRole('button', { name: 'Share live location with the customer' }).click();
+  await expect(job.getByText(/Sharing your location/)).toBeVisible();
+  await expect(job.getByText(/last sent/)).toBeVisible({ timeout: 20_000 });
+  await expect(people.customer.page.locator('.tracking-map .rider-marker')).toBeVisible({ timeout: 25_000 });
+
   await job.getByRole('button', { name: /^Delivered/ }).click();
   await expect(job).toHaveCount(0); // delivered jobs leave the list
+  await expect(people.customer.page.locator('.tracking')).toHaveCount(0, { timeout: 15_000 }); // the map goes away once delivered
 });
 
 test('customer rates the order and reviews the food', async () => {

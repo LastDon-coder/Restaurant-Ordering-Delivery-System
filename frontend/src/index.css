@@ -177,3 +177,12 @@ a.tab.active { color: #fff; }
 .live-connecting .live-dot { background: #aaa; }
 @media (prefers-reduced-motion: no-preference) { .live-live .live-dot { animation: live-pulse 2s ease-in-out infinite; } }
 @keyframes live-pulse { 50% { opacity: .45; } }
+
+/* Live rider tracking (Phase 7) */
+.tracking { margin: 1rem 0; }
+.tracking-map { height: 280px; width: 100%; border-radius: 8px; border: 1px solid #ddd; overflow: hidden; z-index: 0; }
+.rider-marker span { display: block; width: 22px; height: 22px; border-radius: 50%; background: #1d6fe0; border: 3px solid #fff; box-shadow: 0 0 0 2px #1d6fe0, 0 2px 6px rgba(0,0,0,.4); }
+.share-location { margin: .6rem 0; padding: .6rem .75rem; border: 1px dashed #bbb; border-radius: 8px; }
+.sharing-now { display: flex; align-items: center; gap: .4rem; margin: 0 0 .4rem; font-weight: 600; }
+.sharing-dot { background: #1f9d55; }
+@media (prefers-reduced-motion: no-preference) { .sharing-dot { animation: live-pulse 1.5s ease-in-out infinite; } }

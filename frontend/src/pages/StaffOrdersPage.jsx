@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { EmptyState, ErrorMessage, Loading } from '../components/StateMessage';
 import LiveBadge from '../components/LiveBadge';
@@ -9,6 +9,8 @@ import { requestRefund } from '../services/refundRequestService';
 import { friendlyDbError } from '../utils/errors';
 import { formatMoney } from '../utils/format';
 import { CAN_ASSIGN, STAFF_ACTIONS, one, statusLabel } from '../utils/orders';
+
+const TrackingMap = lazy(() => import('../components/TrackingMap'));
 
 const FILTERS = [
   { key: 'active', label: 'Active', statuses: ACTIVE },
@@ -30,6 +32,8 @@ function OrderRow({ order, riders, showRestaurant, canRequestRefund, onChanged }
   const unpaidOnline = pay?.payment_method === 'online' && pay?.payment_status !== 'paid';
 
   const canAskRefund = canRequestRefund && pay?.payment_method === 'online' && pay?.payment_status === 'paid';
+  const onTheWay = order.order_status === 'out_for_delivery' && delivery?.delivery_status === 'picked_up';
+  const [tracking, setTracking] = useState(false);
   const [askingRefund, setAskingRefund] = useState(false);
   const [refundReason, setRefundReason] = useState('');
   const [reasonFor, setReasonFor] = useState(null); // the action awaiting a reason
@@ -155,6 +159,10 @@ function OrderRow({ order, riders, showRestaurant, canRequestRefund, onChanged }
       {!CAN_ASSIGN.includes(order.order_status) && delivery && (
         <p className="small">Rider: <strong>{riderName(delivery.rider_id)}</strong> ({statusLabel(delivery.delivery_status)})</p>
       )}
+      {onTheWay && (
+        <div className="inline-actions"><button type="button" className="btn btn-small btn-ghost" onClick={() => setTracking((t) => !t)}>{tracking ? 'Hide map' : 'Track rider'}</button></div>
+      )}
+      {onTheWay && tracking && <Suspense fallback={<Loading label="Loading map…" />}><TrackingMap orderId={order.id} /></Suspense>}
       {canAskRefund && !askingRefund && (
         <div className="inline-actions"><button type="button" className="btn btn-small btn-ghost" onClick={() => setAskingRefund(true)}>Request refund</button></div>
       )}

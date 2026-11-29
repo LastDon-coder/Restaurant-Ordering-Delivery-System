@@ -39,6 +39,8 @@ and who can see the connection. (The Paystack calls themselves need Paystack TES
 
 `realtime.test.sql` (16 checks) covers version 2 Phase 6: only `orders` and `deliveries` are published to Realtime (no money table), and exactly who can receive which order and delivery rows (customer, restaurant team, rider, admin, anonymous).
 
+`tracking.test.sql` (37 checks) covers version 2 Phase 7: only the assigned rider can report a location (and only while out for delivery), coordinate validation, the 3-second throttle, who can read the point, no direct writes, deletion when a delivery ends or the rider changes, and the 24-hour purge.
+
 **Run any file:** paste the whole file into the Supabase SQL editor and run it. Everything happens inside one transaction that
 is rolled back at the end, so no data is kept. The SQL editor shows an "error" that starts with `TEST REPORT`: that
 message is the report. `FAILURES: 0` means everything passed; any line starting with `FAIL` tells you what broke.

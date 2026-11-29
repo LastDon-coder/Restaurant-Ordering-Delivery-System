@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import CancelOrderButton from '../components/CancelOrderButton';
 import LiveBadge from '../components/LiveBadge';
@@ -12,6 +12,8 @@ import { friendlyDbError } from '../utils/errors';
 import { formatMoney } from '../utils/format';
 
 import { CLOSED, one, statusLabel as label } from '../utils/orders';
+
+const TrackingMap = lazy(() => import('../components/TrackingMap')); // Leaflet loads only when a rider is on the way
 
 export default function OrderPage() {
   const { id } = useParams();
@@ -66,6 +68,9 @@ export default function OrderPage() {
       <div className="order-head"><h1>Order #{order.id}</h1><LiveBadge status={live} /></div>
       {restaurant && <p className="muted">From <Link to={`/r/${restaurant.slug}`}>{restaurant.name}</Link></p>}
       <OrderStatusTrack status={order.order_status} />
+      {order.order_status === 'out_for_delivery' && (
+        <Suspense fallback={<Loading label="Loading map…" />}><TrackingMap orderId={order.id} /></Suspense>
+      )}
       {closing?.reason && <p className="muted">Reason: {closing.reason}</p>}
       <p><strong>Payment:</strong> {pay ? `${label(pay.payment_method)} (${label(pay.payment_status)})` : '—'}</p>
       <p><Link to="/orders">← All my orders</Link></p>

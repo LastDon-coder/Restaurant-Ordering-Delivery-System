@@ -88,12 +88,13 @@ verification beyond admin approval, automated bank payouts.
 - Events are only a "something changed" nudge: the screens re-read through their normal queries and never display the event payload. A small "Live / Reconnecting" badge shows the connection state.
 - Tests: `realtime.test.sql` (publication + who can see which rows) and live-update checks in the browser lifecycle test.
 
-### Phase 7: Live rider tracking
-- Rider screen shares position while an order is out for delivery (throttled, with a clear "sharing location" indicator and a stop at delivered).
-- `delivery_locations` (latest point per delivery, purged after 24 hours); function `update_rider_location(order_id, lat, lng)` checks
-  the caller is the assigned rider and the order is out for delivery.
-- Customer sees a map (Leaflet + OpenStreetMap) with the rider moving; staff and admins of that restaurant see all their riders.
-- Optional: customer drops a drop-off pin at checkout (`orders.delivery_lat/lng`); simple distance-based ETA.
+### Phase 7: Live rider tracking DONE (without the optional drop-off pin and ETA)
+- The rider taps **Share live location** on a job once the food is picked up (their own visible choice, with a "Sharing your location" indicator and a Stop button). The page sends one position about every 10 seconds, keeps the screen awake where the browser allows it, and stops at delivery.
+- `delivery_locations` holds ONE latest point per delivery (no trail). `update_rider_location(order, lat, lng, accuracy)` checks the caller is the assigned rider, the order is out for delivery, validates the coordinates and ignores updates faster than every 3 seconds. The point is deleted when the delivery ends or the rider is changed, and anything older than 24 hours is purged hourly (pg_cron).
+- Who can read it: the rider, the customer who placed the order, that restaurant's team and the platform admin (row-level security). It streams to open pages through Supabase Realtime.
+- Customer order page shows a Leaflet + OpenStreetMap map with the rider marker, "updated N seconds ago" and a stale-signal warning; restaurant staff and the admin get a **Track rider** button on out-for-delivery orders.
+- Not built (needs address geocoding): the customer's drop-off pin at checkout and a distance-based ETA. Browsers pause web pages in the background, so the rider must keep the page open while sharing.
+- Tests: `tracking.test.sql` and a faked-location step in the browser lifecycle test.
 
 ### Phase 8: Notifications, SEO, polish
 - Emails per restaurant (staff emails go only to that restaurant's team; restaurant name in the sender and subject).

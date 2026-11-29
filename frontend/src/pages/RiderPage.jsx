@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import LiveBadge from '../components/LiveBadge';
+import ShareLocation from '../components/ShareLocation';
 import { EmptyState, ErrorMessage, Loading } from '../components/StateMessage';
 import { useAuth } from '../context/AuthContext';
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
@@ -44,6 +45,7 @@ function Job({ job, onChanged }) {
       <p className="small">Area: <strong>{job.zone_name ?? 'Other area'}</strong> · Delivery fee {formatMoney(job.delivery_fee)}</p>
       <p className="muted small">{job.items.map((i) => `${i.quantity}× ${i.food_name}`).join(', ')}</p>
       <p>{cod ? <strong>Collect {formatMoney(job.total_amount)} in cash</strong> : <span className="muted">Already paid ({formatMoney(job.total_amount)})</span>}</p>
+      {job.delivery_status === 'picked_up' && <ShareLocation orderId={job.order_id} />}
       {notReady && <p className="muted small">Kitchen status: {statusLabel(job.order_status)}. You can pick up once it is Ready for delivery.</p>}
 
       {!failing && (
