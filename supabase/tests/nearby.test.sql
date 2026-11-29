@@ -111,7 +111,11 @@ begin
   r := r || pg_temp.expect('price level 7 is refused', format('select public.update_restaurant_listing(%s, ''{pizza}'', 7::smallint, 20)', ra), '22023');
 
   ---------- the pin: only the server may write it ----------
-  r := r || pg_temp.expect('the owner cannot write the pin directly', format('update public.restaurants set lat = 1, lng = 1 where id = %s', ra), '42501');
+  -- Row-level security (not a privilege error) stops an owner's direct UPDATE: it matches 0 rows. Prove the pin did not move.
+  perform pg_temp.expect('owner direct pin update runs', format('update public.restaurants set lat = 1, lng = 1 where id = %s', ra), 'ok');
+  perform pg_temp.as_su();
+  r := r || pg_temp.m('the owner cannot write the pin directly (the row is unchanged)', (select lat = 4.8156 + 0.009 from public.restaurants where id = ra));
+  perform pg_temp.as_user(oa);
   r := r || pg_temp.expect('the owner cannot call the server-only save', format('select public.geo_save_restaurant_location(%L, %s, 4.8, 7.0, ''x'')', oa, ra), '42501');
   perform pg_temp.as_anon();
   r := r || pg_temp.expect('anonymous cannot call the server-only save', format('select public.geo_save_restaurant_location(%L, %s, 4.8, 7.0, ''x'')', oa, ra), '42501');
