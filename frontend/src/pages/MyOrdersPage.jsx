@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import CancelOrderButton from '../components/CancelOrderButton';
+import LiveBadge from '../components/LiveBadge';
 import OrderStatusTrack from '../components/OrderStatusTrack';
 import { EmptyState, ErrorMessage, Loading } from '../components/StateMessage';
+import { useAuth } from '../context/AuthContext';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import { listMyOrders } from '../services/orderService';
 import { friendlyDbError } from '../utils/errors';
 import { formatMoney } from '../utils/format';
@@ -24,11 +27,10 @@ export default function MyOrdersPage() {
       setState('error');
     }
   }, []);
-  useEffect(() => {
-    load();
-    const t = setInterval(() => load(true), 30000); // keep the tracking fresh
-    return () => clearInterval(t);
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
+  // Status changes arrive instantly (Supabase Realtime); RLS means only this customer's own orders ever reach this browser.
+  const { profile } = useAuth();
+  const live = useRealtimeRefresh([{ table: 'orders', filter: `user_id=eq.${profile?.id}` }], load, { enabled: Boolean(profile?.id) });
 
   if (state === 'loading') return <Loading label="Loading your orders…" />;
   if (state === 'error') return <ErrorMessage message={error} onRetry={load} />;
@@ -36,7 +38,7 @@ export default function MyOrdersPage() {
 
   return (
     <section>
-      <h1>My orders</h1>
+      <div className="order-head"><h1>My orders</h1><LiveBadge status={live} /></div>
       <ul className="cart-list">
         {orders.map((o) => {
           const pay = one(o.payments);

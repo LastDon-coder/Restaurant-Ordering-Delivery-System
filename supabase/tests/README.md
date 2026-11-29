@@ -37,6 +37,8 @@ and who can see the connection. (The Paystack calls themselves need Paystack TES
 
 `audit_fixes.test.sql` (34 checks) covers the Phase 1-5 audit fixes: commission rates and other private restaurant columns are not readable by the public or by owners directly, riders see the pickup restaurant, and manager-to-admin refund requests (who may ask, one open request per order, dismiss with a note, auto-close when the payment is refunded).
 
+`realtime.test.sql` (16 checks) covers version 2 Phase 6: only `orders` and `deliveries` are published to Realtime (no money table), and exactly who can receive which order and delivery rows (customer, restaurant team, rider, admin, anonymous).
+
 **Run any file:** paste the whole file into the Supabase SQL editor and run it. Everything happens inside one transaction that
 is rolled back at the end, so no data is kept. The SQL editor shows an "error" that starts with `TEST REPORT`: that
 message is the report. `FAILURES: 0` means everything passed; any line starting with `FAIL` tells you what broke.

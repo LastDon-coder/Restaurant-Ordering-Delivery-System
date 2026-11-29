@@ -82,9 +82,11 @@ verification beyond admin approval, automated bank payouts.
 - Admin and owner reports: sales by day, by restaurant, commission owed; export to CSV.
 - DONE: payouts (5d) and Paystack split payments (5e): admin connects a restaurant bank account; split orders are settled by Paystack, others through balances and payouts.
 
-### Phase 6: Realtime status
-- Customer order page, staff board and rider screen update instantly through Supabase Realtime (replaces the 30-second refresh).
-- RLS decides who receives which event; tested.
+### Phase 6: Realtime status DONE
+- Customer order page and order list, staff board and rider screen update instantly through Supabase Realtime (replaces the 20-30 second polling; a slow background refresh remains as a safety net, and it refreshes again when the connection returns or the tab becomes visible).
+- Only `orders` and `deliveries` are published. RLS decides who receives which event (customer: own orders; restaurant team: their restaurant; rider: assigned jobs; admin: all; anonymous: nothing). Payments and every money table are deliberately NOT published (Realtime sends whole rows and ignores column grants).
+- Events are only a "something changed" nudge: the screens re-read through their normal queries and never display the event payload. A small "Live / Reconnecting" badge shows the connection state.
+- Tests: `realtime.test.sql` (publication + who can see which rows) and live-update checks in the browser lifecycle test.
 
 ### Phase 7: Live rider tracking
 - Rider screen shares position while an order is out for delivery (throttled, with a clear "sharing location" indicator and a stop at delivered).

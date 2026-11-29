@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import CancelOrderButton from '../components/CancelOrderButton';
+import LiveBadge from '../components/LiveBadge';
 import OrderReviews from '../components/OrderReviews';
 import OrderStatusTrack from '../components/OrderStatusTrack';
 import { EmptyState, ErrorMessage, Loading } from '../components/StateMessage';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import { getOrder } from '../services/orderService';
 import { initializePayment } from '../services/paymentService';
 import { friendlyDbError } from '../utils/errors';
@@ -20,8 +22,8 @@ export default function OrderPage() {
   const [payError, setPayError] = useState(location.state?.payError || '');
   const [paying, setPaying] = useState(false);
 
-  const load = useCallback(async () => {
-    setState('loading');
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setState('loading');
     try {
       const data = await getOrder(Number(id));
       setOrder(data);
@@ -33,6 +35,8 @@ export default function OrderPage() {
     }
   }, [id]);
   useEffect(() => { load(); }, [load]);
+  // The tracking bar moves by itself when the restaurant or rider updates this order (RLS: only your own order reaches you).
+  const live = useRealtimeRefresh([{ table: 'orders', filter: `id=eq.${Number(id)}` }], load);
 
   async function payNow() {
     setPayError('');
@@ -47,7 +51,7 @@ export default function OrderPage() {
   }
 
   if (state === 'loading') return <Loading label="Loading your order…" />;
-  if (state === 'error') return <ErrorMessage message={error} onRetry={load} />;
+  if (state === 'error') return <ErrorMessage message={error} onRetry={() => load()} />;
   if (state === 'missing') return <EmptyState title="Order not found"><Link to="/">Back to the menu</Link></EmptyState>;
 
   const pay = one(order.payments); // one payment per order
@@ -59,7 +63,7 @@ export default function OrderPage() {
 
   return (
     <section>
-      <h1>Order #{order.id}</h1>
+      <div className="order-head"><h1>Order #{order.id}</h1><LiveBadge status={live} /></div>
       {restaurant && <p className="muted">From <Link to={`/r/${restaurant.slug}`}>{restaurant.name}</Link></p>}
       <OrderStatusTrack status={order.order_status} />
       {closing?.reason && <p className="muted">Reason: {closing.reason}</p>}

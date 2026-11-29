@@ -168,3 +168,12 @@ a.tab.active { color: #fff; }
 .payout-form > strong { flex-basis: 100%; }
 .payout-form label { display: flex; flex-direction: column; gap: 2px; }
 .payouts h3 { margin-top: 16px; }
+
+/* Live connection indicator (Phase 6) */
+.live-badge { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; color: #555; white-space: nowrap; }
+.live-dot { width: .55rem; height: .55rem; border-radius: 50%; background: #aaa; display: inline-block; }
+.live-live .live-dot { background: #1f9d55; }
+.live-offline .live-dot { background: #d9822b; }
+.live-connecting .live-dot { background: #aaa; }
+@media (prefers-reduced-motion: no-preference) { .live-live .live-dot { animation: live-pulse 2s ease-in-out infinite; } }
+@keyframes live-pulse { 50% { opacity: .45; } }

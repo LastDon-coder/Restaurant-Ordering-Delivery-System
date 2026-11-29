@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import LiveBadge from '../components/LiveBadge';
 import { EmptyState, ErrorMessage, Loading } from '../components/StateMessage';
+import { useAuth } from '../context/AuthContext';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import { getMyDeliveries, updateDelivery } from '../services/riderService';
 import { friendlyDbError } from '../utils/errors';
 import { formatMoney } from '../utils/format';
@@ -84,17 +87,21 @@ export default function RiderPage() {
       setState('error');
     }
   }, []);
-  useEffect(() => {
-    load();
-    const t = setInterval(() => load(true), 20000);
-    return () => clearInterval(t);
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
+  // A new job, or the kitchen marking an order ready, shows up instantly. RLS lets a rider receive only their own assigned
+  // deliveries and those orders. (Being taken OFF a job is not pushed, so the slower background refresh covers that.)
+  const { profile } = useAuth();
+  const live = useRealtimeRefresh(
+    [{ table: 'deliveries', filter: `rider_id=eq.${profile?.id}` }, { table: 'orders' }],
+    load,
+    { enabled: Boolean(profile?.id), liveEveryMs: 60000 },
+  );
 
   return (
     <section>
       <div className="order-head">
         <h1>My deliveries</h1>
-        <button type="button" className="btn btn-ghost btn-small" onClick={() => load()}>Refresh</button>
+        <span className="inline-actions"><LiveBadge status={live} /><button type="button" className="btn btn-ghost btn-small" onClick={() => load()}>Refresh</button></span>
       </div>
       {state === 'loading' && <Loading label="Loading deliveries…" />}
       {state === 'error' && <ErrorMessage message={error} onRetry={load} />}

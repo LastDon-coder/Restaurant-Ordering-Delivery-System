@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { EmptyState, ErrorMessage, Loading } from '../components/StateMessage';
+import LiveBadge from '../components/LiveBadge';
 import OrderStatusTrack from '../components/OrderStatusTrack';
 import { ACTIVE, assignRider, listRiders, listStaffOrders, setOrderStatus } from '../services/orderService';
+import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
 import { requestRefund } from '../services/refundRequestService';
 import { friendlyDbError } from '../utils/errors';
 import { formatMoney } from '../utils/format';
@@ -192,17 +194,19 @@ export default function StaffOrdersPage() {
     }
   }, [filterKey, restaurantId]);
 
-  useEffect(() => {
-    load();
-    const t = setInterval(() => load(true), 30000); // new orders appear without a manual refresh
-    return () => clearInterval(t);
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
+  // New orders and status changes appear instantly. RLS limits events to this restaurant's orders (the admin gets all);
+  // the filter just narrows it further. Deliveries are watched too so an assigned rider shows up without a reload.
+  const live = useRealtimeRefresh(
+    [{ table: 'orders', ...(restaurantId ? { filter: `restaurant_id=eq.${restaurantId}` } : {}) }, { table: 'deliveries' }],
+    load,
+  );
 
   return (
     <section>
       <div className="order-head">
         <h1>Orders</h1>
-        <button type="button" className="btn btn-ghost btn-small" onClick={() => load()}>Refresh</button>
+        <span className="inline-actions"><LiveBadge status={live} /><button type="button" className="btn btn-ghost btn-small" onClick={() => load()}>Refresh</button></span>
       </div>
       <div className="tabs" role="tablist" aria-label="Order filter">
         {FILTERS.map((f) => (

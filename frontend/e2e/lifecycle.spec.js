@@ -103,8 +103,13 @@ test('staff confirm, prepare, mark ready and assign the rider', async () => {
   await expect(card).toContainText(ZONE); // the area is shown on the staff card
   // Each click re-renders the card with the new status, so wait for the status bar before the next step.
   const at = (label) => expect(card.getByRole('list', { name: `Order status: ${label}` })).toBeVisible();
+  // Phase 6 (realtime): the customer is still on the order page and the rider is on an empty job list. Neither reloads.
+  // 15 seconds is well under the slowest background refresh (20 s), so this only passes if the push update works.
+  await people.rider.page.goto('/rider');
+  await expect(people.rider.page.getByText('No deliveries assigned to you right now')).toBeVisible();
   await card.getByRole('button', { name: 'Confirm', exact: true }).click();
   await at('Confirmed');
+  await expect(people.customer.page.getByRole('list', { name: 'Order status: Confirmed' })).toBeVisible({ timeout: 15_000 });
   await card.getByRole('button', { name: 'Start preparing' }).click();
   await at('Preparing');
   await card.getByRole('button', { name: 'Mark ready' }).click();
@@ -113,6 +118,8 @@ test('staff confirm, prepare, mark ready and assign the rider', async () => {
   await card.getByLabel('Choose rider').selectOption({ label: 'E2E Rider' });
   await card.getByRole('button', { name: 'Assign rider' }).click();
   await expect(card).toContainText('Rider: E2E Rider');
+  // Realtime: the job appears on the rider's already-open page without a reload.
+  await expect(orderCard(people.rider.page, s.orderId)).toBeVisible({ timeout: 15_000 });
 });
 
 test('rider picks up and delivers', async () => {
