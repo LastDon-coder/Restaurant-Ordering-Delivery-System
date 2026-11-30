@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import CancelOrderButton from '../components/CancelOrderButton';
 import LiveBadge from '../components/LiveBadge';
 import OrderReviews from '../components/OrderReviews';
+import DeliveryStage from '../components/DeliveryStage';
 import OrderStatusTrack from '../components/OrderStatusTrack';
 import { EmptyState, ErrorMessage, Loading } from '../components/StateMessage';
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
@@ -68,6 +69,7 @@ export default function OrderPage() {
       <div className="order-head"><h1>Order #{order.id}</h1><LiveBadge status={live} /></div>
       {restaurant && <p className="muted">From <Link to={`/r/${restaurant.slug}`}>{restaurant.name}</Link></p>}
       <OrderStatusTrack status={order.order_status} />
+      {['confirmed', 'preparing', 'ready_for_delivery', 'out_for_delivery'].includes(order.order_status) && <DeliveryStage orderId={order.id} orderStatus={order.order_status} />}
       {order.order_status === 'out_for_delivery' && (
         <Suspense fallback={<Loading label="Loading map…" />}><TrackingMap orderId={order.id} /></Suspense>
       )}

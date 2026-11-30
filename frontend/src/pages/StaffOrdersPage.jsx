@@ -1,10 +1,12 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { EmptyState, ErrorMessage, Loading } from '../components/StateMessage';
 import LiveBadge from '../components/LiveBadge';
 import OrderStatusTrack from '../components/OrderStatusTrack';
 import { ACTIVE, assignRider, listRiders, listStaffOrders, setOrderStatus } from '../services/orderService';
+import DispatchChip from '../components/DispatchChip';
 import { useRealtimeRefresh } from '../hooks/useRealtimeRefresh';
+import { getDispatchBoard } from '../services/dispatchService';
 import { requestRefund } from '../services/refundRequestService';
 import { friendlyDbError } from '../utils/errors';
 import { formatMoney } from '../utils/format';
@@ -24,7 +26,7 @@ const FILTERS = [
   { key: 'all', label: 'All', statuses: null },
 ];
 
-function OrderRow({ order, riders, showRestaurant, canRequestRefund, onChanged }) {
+function OrderRow({ order, riders, dispatch, showRestaurant, canRequestRefund, onChanged }) {
   const pay = one(order.payments);
   const delivery = one(order.deliveries);
   const customer = one(order.profiles);
@@ -60,7 +62,7 @@ function OrderRow({ order, riders, showRestaurant, canRequestRefund, onChanged }
 
   const riderName = (id) => {
     const r = riders.find((x) => x.id === id);
-    return r ? `${r.first_name} ${r.last_name}` : 'assigned rider';
+    return r ? `${r.first_name} ${r.last_name}` : (dispatch?.rider_first_name ?? 'assigned rider');   // restaurants only ever learn a first name
   };
 
   return (
@@ -132,7 +134,15 @@ function OrderRow({ order, riders, showRestaurant, canRequestRefund, onChanged }
         </form>
       )}
 
-      {CAN_ASSIGN.includes(order.order_status) && (
+      {CAN_ASSIGN.includes(order.order_status) && dispatch && (
+        <div className="inline-actions">
+          <DispatchChip state={dispatch.dispatch_state} />
+          {dispatch.rider_first_name && <span className="small">Rider: <strong>{dispatch.rider_first_name}</strong></span>}
+          {dispatch.dispatch_state === 'pending' && <Link className="btn btn-small" to="/restaurant/dispatch">Find a rider</Link>}
+          {dispatch.dispatch_state === 'assigned' && <Link className="btn btn-small btn-ghost" to="/restaurant/dispatch">Open dispatch</Link>}
+        </div>
+      )}
+      {CAN_ASSIGN.includes(order.order_status) && !dispatch && riders.length > 0 && (
         <form
           className="inline-actions"
           onSubmit={(e) => {
@@ -141,19 +151,13 @@ function OrderRow({ order, riders, showRestaurant, canRequestRefund, onChanged }
           }}
         >
           {delivery && <span className="small">Rider: <strong>{riderName(delivery.rider_id)}</strong></span>}
-          {riders.length === 0 ? (
-            <span className="muted small">No active riders yet.</span>
-          ) : (
-            <>
-              <select value={riderId} onChange={(e) => setRiderId(e.target.value)} aria-label="Choose rider">
-                <option value="">{delivery ? 'Change rider…' : 'Choose a rider…'}</option>
-                {riders.map((r) => <option key={r.id} value={r.id}>{r.first_name} {r.last_name}</option>)}
-              </select>
-              <button className="btn btn-small" type="submit" disabled={busy || !riderId || riderId === delivery?.rider_id}>
-                {delivery ? 'Reassign' : 'Assign rider'}
-              </button>
-            </>
-          )}
+          <select value={riderId} onChange={(e) => setRiderId(e.target.value)} aria-label="Choose rider">
+            <option value="">{delivery ? 'Change rider…' : 'Choose a rider…'}</option>
+            {riders.map((r) => <option key={r.id} value={r.id}>{r.first_name} {r.last_name}</option>)}
+          </select>
+          <button className="btn btn-small" type="submit" disabled={busy || !riderId || riderId === delivery?.rider_id}>
+            {delivery ? 'Reassign' : 'Assign rider'}
+          </button>
         </form>
       )}
       {!CAN_ASSIGN.includes(order.order_status) && delivery && (
@@ -184,6 +188,7 @@ export default function StaffOrdersPage() {
   const [filterKey, setFilterKey] = useState('active');
   const [orders, setOrders] = useState([]);
   const [riders, setRiders] = useState([]);
+  const [board, setBoard] = useState({});                // order id -> dispatch info (restaurant view)
   const [state, setState] = useState('loading');
   const [error, setError] = useState('');
 
@@ -191,9 +196,16 @@ export default function StaffOrdersPage() {
     if (!quiet) setState('loading');
     try {
       const statuses = FILTERS.find((f) => f.key === filterKey).statuses;
-      const [o, r] = await Promise.all([listStaffOrders(statuses, restaurantId), listRiders()]);
+      // A restaurant's team never reads the rider list (that would expose their contact details): they see dispatch info
+      // (first name, stage) and use the Dispatch tab. Only the platform admin's all-restaurants view keeps the direct picker.
+      const [o, r, b] = await Promise.all([
+        listStaffOrders(statuses, restaurantId),
+        restaurantId ? Promise.resolve([]) : listRiders(),
+        restaurantId ? getDispatchBoard(restaurantId) : Promise.resolve([]),
+      ]);
       setOrders(o);
       setRiders(r);
+      setBoard(Object.fromEntries(b.map((x) => [x.order_id, x])));
       setState('ready');
     } catch (e) {
       console.error(e);
@@ -228,7 +240,7 @@ export default function StaffOrdersPage() {
       {state === 'ready' && orders.length === 0 && <EmptyState title="No orders here" />}
       {state === 'ready' && orders.length > 0 && (
         <ul className="cart-list">
-          {orders.map((o) => <OrderRow key={`${o.id}-${o.order_status}`} order={o} riders={riders} showRestaurant={!restaurantId} canRequestRefund={Boolean(ctx?.canManage)} onChanged={() => load(true)} />)}
+          {orders.map((o) => <OrderRow key={`${o.id}-${o.order_status}`} order={o} riders={riders} dispatch={board[o.id]} showRestaurant={!restaurantId} canRequestRefund={Boolean(ctx?.canManage)} onChanged={() => load(true)} />)}
         </ul>
       )}
     </section>

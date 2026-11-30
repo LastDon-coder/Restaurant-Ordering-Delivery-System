@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import LiveBadge from '../components/LiveBadge';
+import OfferCards from '../components/OfferCards';
+import PresenceControl from '../components/PresenceControl';
 import ShareLocation from '../components/ShareLocation';
 import { EmptyState, ErrorMessage, Loading } from '../components/StateMessage';
 import { useAuth } from '../context/AuthContext';
@@ -93,6 +95,7 @@ export default function RiderPage() {
   // A new job, or the kitchen marking an order ready, shows up instantly. RLS lets a rider receive only their own assigned
   // deliveries and those orders. (Being taken OFF a job is not pushed, so the slower background refresh covers that.)
   const { profile } = useAuth();
+  const [presenceStatus, setPresenceStatus] = useState('offline');
   const live = useRealtimeRefresh(
     [{ table: 'deliveries', filter: `rider_id=eq.${profile?.id}` }, { table: 'orders' }],
     load,
@@ -105,6 +108,8 @@ export default function RiderPage() {
         <h1>My deliveries</h1>
         <span className="inline-actions"><LiveBadge status={live} /><button type="button" className="btn btn-ghost btn-small" onClick={() => load()}>Refresh</button></span>
       </div>
+      <PresenceControl onStatus={setPresenceStatus} refreshKey={jobs.map((j) => `${j.order_id}:${j.delivery_status}`).join(',')} />
+      <OfferCards enabled={presenceStatus === 'available'} onAccepted={() => load(true)} />
       {state === 'loading' && <Loading label="Loading deliveries…" />}
       {state === 'error' && <ErrorMessage message={error} onRetry={load} />}
       {state === 'ready' && jobs.length === 0 && <EmptyState title="No deliveries assigned to you right now">New jobs appear here automatically.</EmptyState>}

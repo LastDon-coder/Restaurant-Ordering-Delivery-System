@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import NearbyPage from './pages/NearbyPage';
+import RestaurantDispatchPage from './pages/RestaurantDispatchPage';
 import AdminMenuPage from './pages/AdminMenuPage';
 import AdminRefundsPage from './pages/AdminRefundsPage';
 import RestaurantShell from './components/RestaurantShell';
@@ -57,6 +58,7 @@ export default function App() {
           <Route path="restaurant" element={<RestaurantShell />}>
             <Route index element={<RestaurantSettingsPage />} />
             <Route path="orders" element={<StaffOrdersPage />} />
+            <Route path="dispatch" element={<RestaurantDispatchPage />} />
             <Route path="reviews" element={<ReviewsPage />} />
             <Route path="menu" element={<RestaurantMenuPage />} />
             <Route path="delivery" element={<RestaurantDeliveryPage />} />
