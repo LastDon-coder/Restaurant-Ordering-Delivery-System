@@ -137,7 +137,10 @@ function OrderRow({ order, riders, dispatch, showRestaurant, canRequestRefund, o
       {CAN_ASSIGN.includes(order.order_status) && dispatch && (
         <div className="inline-actions">
           <DispatchChip state={dispatch.dispatch_state} />
-          {dispatch.rider_first_name && <span className="small">Rider: <strong>{dispatch.rider_first_name}</strong></span>}
+          {dispatch.rider_first_name && (
+            <span className="small">Rider: <strong>{dispatch.rider_first_name}</strong>
+              {dispatch.rider_phone && <> · <a href={`tel:${dispatch.rider_phone}`}>{dispatch.rider_phone}</a></>}</span>
+          )}
           {dispatch.dispatch_state === 'pending' && <Link className="btn btn-small" to="/restaurant/dispatch">Find a rider</Link>}
           {dispatch.dispatch_state === 'assigned' && <Link className="btn btn-small btn-ghost" to="/restaurant/dispatch">Open dispatch</Link>}
         </div>

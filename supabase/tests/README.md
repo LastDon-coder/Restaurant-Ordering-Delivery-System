@@ -47,6 +47,8 @@ and who can see the connection. (The Paystack calls themselves need Paystack TES
 
 `rider_privacy.test.sql` (6 checks) covers that restaurant owners and staff cannot read a rider's profile (phone, last name), while the rider, the admin and team management still work.
 
+`rider_phone.test.sql` (6 checks) covers that a restaurant team sees the phone only of the rider who accepted one of its orders (never other riders, never another restaurant's board) and that customers never receive it.
+
 **Run any file:** paste the whole file into the Supabase SQL editor and run it. Everything happens inside one transaction that
 is rolled back at the end, so no data is kept. The SQL editor shows an "error" that starts with `TEST REPORT`: that
 message is the report. `FAILURES: 0` means everything passed; any line starting with `FAIL` tells you what broke.

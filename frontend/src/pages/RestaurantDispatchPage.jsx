@@ -53,7 +53,10 @@ function OrderCard({ order, stamp, onChanged }) {
           <div className="inline-actions"><button type="button" className="btn btn-small btn-ghost" disabled={busy} onClick={cancel}>Cancel request</button></div>
         </>
       )}
-      {(state === 'accepted' || state === 'picked_up') && <p className="small">Rider: <strong>{order.rider_first_name}</strong></p>}
+      {(state === 'accepted' || state === 'picked_up') && (
+        <p className="small">Rider: <strong>{order.rider_first_name}</strong>
+          {order.rider_phone && <> · <a href={`tel:${order.rider_phone}`}>{order.rider_phone}</a></>}</p>
+      )}
 
       {state === 'pending' && (
         <>

@@ -47,6 +47,6 @@ Per-user/IP limits are built in (address search 30/min, place 20/min, pin save 1
 
 ## Privacy and security notes
 - Customers never see rider names, phones or positions on the near-me or dispatch screens. After pickup only the live tracking map shows the rider's point (existing Phase 7 behaviour).
-- Restaurants see a rider's first name, status and distance only. Rider location is shared only while Online; Going offline deletes it, and a rider silent for 15 minutes is set offline automatically.
+- Restaurants see a rider's first name, status and distance. Once a rider has ACCEPTED one of that restaurant's orders, the team also sees that rider's phone number on the dispatch and orders screens (tap to call). Riders who were only offered a job stay private. Rider location is shared only while Online; Going offline deletes it, and a rider silent for 15 minutes is set offline automatically.
 - A customer's location is sent only as a request parameter and kept in the browser tab (sessionStorage); the server does not store it.
 - Known limit: browsers pause pages in the background, so riders must keep the page open while online.
