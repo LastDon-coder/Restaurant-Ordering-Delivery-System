@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { setDeliveryFee, setRestaurantOpen, updateRestaurantProfile } from '../services/restaurantTeamService';
+import ListingSection from '../components/ListingSection';
 import { friendlyDbError } from '../utils/errors';
 
 export default function RestaurantSettingsPage() {
@@ -79,6 +80,7 @@ export default function RestaurantSettingsPage() {
               <button className="btn" type="submit" disabled={busy || !feeOk}>Save fee</button>
             </form>
           )}
+          <ListingSection restaurantId={r.id} />
           {saved && <p role="status" className="small">{saved}</p>}
           {error && <p className="form-error" role="alert">{error}</p>}
         </>

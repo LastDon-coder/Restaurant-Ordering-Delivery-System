@@ -31,6 +31,7 @@ export default function HomePage() {
   return (
     <section>
       <h1>Order from a restaurant</h1>
+      <p><Link to="/nearby" className="btn btn-small">📍 Find food near me</Link></p>
       <label className="search">
         <span className="sr-only">Search restaurants</span>
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search restaurants by name" maxLength={60} />

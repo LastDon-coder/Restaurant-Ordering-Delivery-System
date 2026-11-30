@@ -19,6 +19,7 @@ export default function Layout() {
             <NavLink to="/" end>
               Restaurants
             </NavLink>
+            <NavLink to="/nearby">Near me</NavLink>
             {!loading && !user && (
               <>
                 <NavLink to="/login">Log in</NavLink>
