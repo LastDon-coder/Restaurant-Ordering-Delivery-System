@@ -10,6 +10,20 @@ test('the restaurant list loads and opens a menu', async ({ page }) => {
   await expect(page.locator('article').first()).toBeVisible();
 });
 
+test('each restaurant page has its own title, canonical link and description; private pages are noindex', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('a.restaurant-card').first().click();
+  await expect(page).toHaveURL(/\/r\//);
+  const name = (await page.getByRole('heading', { level: 1 }).first().textContent()).trim();
+  await expect(page).toHaveTitle(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: order online \\| `));
+  const slug = new URL(page.url()).pathname;
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`${slug}$`));
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.+/);
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0);          // public page: indexable
+  await page.goto('/cart');                                                   // redirects to /login, which is noindex
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+});
+
 test('searching restaurants with no match shows an empty state', async ({ page }) => {
   await page.goto('/');
   await page.getByPlaceholder('Search restaurants by name').fill('zzzz-no-such-place');

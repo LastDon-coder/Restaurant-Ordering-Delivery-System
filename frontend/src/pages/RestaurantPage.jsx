@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import FoodCard from '../components/FoodCard';
 import { EmptyState, ErrorMessage, Loading } from '../components/StateMessage';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { useRestaurantMenu } from '../hooks/useRestaurantMenu';
 import { getFoodRatings } from '../services/reviewService';
 import { formatMoney } from '../utils/format';
@@ -18,6 +19,21 @@ export default function RestaurantPage() {
   useEffect(() => { setCategoryId(null); }, [slug]);
 
   const visible = useMemo(() => (categoryId ? foods.filter((f) => f.category_id === categoryId) : foods), [foods, categoryId]);
+
+  // Page title, description and schema.org data for THIS restaurant (search results and link previews).
+  const site = (import.meta.env.VITE_SITE_URL || 'https://restaurant-ordering-delivery.vercel.app').replace(/\/+$/, '');
+  usePageMeta(restaurant ? {
+    title: `${restaurant.name}: order online`,
+    description: restaurant.description || `Order food online from ${restaurant.name} for delivery.`,
+    image: restaurant.logo_url || undefined,
+    jsonLd: {
+      '@context': 'https://schema.org', '@type': 'Restaurant', name: restaurant.name, url: `${site}/r/${restaurant.slug}`,
+      ...(restaurant.description ? { description: restaurant.description } : {}),
+      ...(restaurant.logo_url ? { image: restaurant.logo_url } : {}),
+      ...(restaurant.address ? { address: restaurant.address } : {}),
+      ...(restaurant.phone ? { telephone: restaurant.phone } : {}),
+    },
+  } : { title: null });
 
   if (loading) return <Loading label="Loading the menu…" />;
   if (notFound) {

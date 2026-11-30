@@ -6,6 +6,8 @@ Disallow: /checkout
 Disallow: /orders
 Disallow: /payment/
 Disallow: /staff/
+Disallow: /restaurant/
+Disallow: /apply
 Disallow: /admin/
 Disallow: /rider
 Disallow: /set-password

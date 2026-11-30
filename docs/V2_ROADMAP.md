@@ -102,9 +102,11 @@ verification beyond admin approval, automated bank payouts.
 - Riders: Online / Break / Offline switch with live GPS only while online; job offers with a countdown. Riders appear to restaurants as first name + status + distance only; the profiles policy no longer lets restaurants read rider phone numbers.
 - Setup and keys: `docs/GOOGLE_MAPS_SETUP.md`. Tests: `nearby.test.sql`, `dispatch.test.sql`, `rider_privacy.test.sql`.
 
-### Phase 8: Notifications, SEO, polish
-- Emails per restaurant (staff emails go only to that restaurant's team; restaurant name in the sender and subject).
-- Sitemap lists each restaurant page; canonical tags and page titles per restaurant.
+### Phase 8: Notifications, SEO, polish DONE
+- **Emails per restaurant:** order emails now carry the restaurant (name, slug, address, phone). The sender name, subject and heading are that restaurant's ("Mama Put <orders@yourdomain>"), the rider email gives the pickup restaurant and address, and links go to the right dashboard. Staff "new order" emails already went only to that restaurant's team (Phase 2); `email_context.test.sql` proves it. Applications and decisions keep the platform name. Mail queued before this change falls back to the platform name. The sender's address stays the one verified `MAIL_FROM` (Resend only sends from a verified domain), only the display name changes.
+- **SEO:** each restaurant page sets its own title ("Name: order online | Restaurant"), description, Open Graph / Twitter tags and schema.org `Restaurant` data (`usePageMeta`). Canonical links were already per page. Login-only and team pages are `noindex` (robots.txt only stops crawling).
+- **Sitemap:** `/sitemap.xml` is built on demand by `frontend/api/sitemap.js` from the public list of active restaurants (cached an hour), so approving or suspending a restaurant updates it with no code change. The static `sitemap.xml` was removed.
+- Known limit: search engines that do not run JavaScript only see the default title. Pre-rendering is a later option if SEO becomes important.
 
 ### Phase 9: Tests and release
 - Extend the browser tests (two restaurants, cross-restaurant isolation, tracking with a faked location).

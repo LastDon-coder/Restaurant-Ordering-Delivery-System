@@ -45,7 +45,7 @@ someone who was invited and has never signed in (the Users list marks them "Invi
 The database writes a row to `private.notification_outbox` in the same transaction as the order change (so an email exists
 only if the change committed). `notify` sends the waiting rows through Resend. Who gets what: the customer (order received,
 confirmed, preparing, out for delivery), staff and admins (new order, once a cash order is placed or an online payment is
-confirmed) and the rider (a delivery was assigned). Orders from test addresses (`@example.com` etc.) send nothing.
+confirmed) and the rider (a delivery was assigned). Since Phase 8, "staff" means only that restaurant's team, and order mail is sent under the restaurant's name ("Mama Put <orders@yourdomain>", subject prefixed with the name); the address itself is always the verified `MAIL_FROM` one. `RESTAURANT_NAME` is now the platform name (used for admin mail). Orders from test addresses (`@example.com` etc.) send nothing.
 
 `POST /functions/v1/notify` takes no input and no login (`verify_jwt` is off): it only sends mail that is already due.
 It is woken by the database right after an order event (pg_net) and every minute by pg_cron while anything waits, so a

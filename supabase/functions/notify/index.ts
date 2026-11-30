@@ -3,13 +3,14 @@
 // WHY it takes no input and needs no login: it only works through the outbox table. All a caller can do is make it
 // send mail that was already due, so spamming the URL costs nothing but a database query. (No secret to leak.)
 // Needs these Edge Function secrets: RESEND_API_KEY, MAIL_FROM (e.g. Restaurant <orders@yourdomain.com>).
-// Optional: SITE_URL (links inside emails), RESTAURANT_NAME.
+// Optional: SITE_URL (links inside emails), RESTAURANT_NAME (the PLATFORM name, used for admin mail and old queued mail).
+// Phase 8: order mail names the restaurant it is about (sender name, subject, heading); platform mail uses the platform name.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
 const MAIL_FROM = Deno.env.get('MAIL_FROM')
 const SITE = (Deno.env.get('SITE_URL') ?? 'https://restaurant-ordering-delivery.vercel.app').replace(/\/+$/, '')
-const NAME = Deno.env.get('RESTAURANT_NAME') ?? 'Restaurant'
+const NAME = Deno.env.get('RESTAURANT_NAME') ?? 'Restaurant'   // the platform's own name
 
 const secretKeys = Deno.env.get('SUPABASE_SECRET_KEYS')
 const serviceKey = secretKeys ? JSON.parse(secretKeys)['default'] : Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -23,6 +24,14 @@ const esc = (v: unknown) =>
   String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!))
 const naira = (v: unknown) => '₦' + Number(v ?? 0).toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const payLabel = (m: string) => (m === 'online' ? 'Paid online' : m === 'cash_on_delivery' ? 'Cash on delivery' : String(m ?? ''))
+
+// "Pizza Place <orders@domain.com>" from MAIL_FROM's address and a display name. Quotes, commas and control characters are
+// removed so a restaurant name cannot break the header.
+const MAIL_ADDRESS = (/<([^>]+)>/.exec(MAIL_FROM ?? '')?.[1] ?? MAIL_FROM ?? '').trim()
+const fromFor = (display: string) => {
+  const clean = display.replace(/[\u0000-\u001f"<>,;@\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60)
+  return clean ? `${clean} <${MAIL_ADDRESS}>` : MAIL_FROM!
+}
 
 type Item = { name: string; quantity: number; price: number }
 type Row = { id: number; kind: string; to_email: string; to_name: string | null; payload: Record<string, any>; attempts: number }
@@ -42,27 +51,31 @@ function compose(row: Row) {
   const id = p.order_id
   const hi = row.to_name ? `Hi ${row.to_name},` : 'Hi,'
   const total = naira(p.total)
+  const rn: string | null = p.restaurant_name ? String(p.restaurant_name) : null
+  const at = rn ? ` from ${rn}` : ''
+  const sub = rn ? `${rn}: ` : ''
+  const rest = rn ? [`Restaurant: ${rn}`] : []
   switch (row.kind) {
     case 'order_received':
-      return { subject: `We received your order #${id}`, intro: `${hi} thank you for your order. We have received it and will confirm it shortly.`,
-        facts: [`Order #${id}`, `Total: ${total} (${payLabel(p.payment_method)})`, `Delivering to: ${p.address}`], items: p.items,
+      return { subject: `${sub}we received your order #${id}`, intro: `${hi} thank you for your order${at}. We have received it and will confirm it shortly.`,
+        facts: [...rest, ...(p.restaurant_phone ? [`Restaurant phone: ${p.restaurant_phone}`] : []), `Order #${id}`, `Total: ${total} (${payLabel(p.payment_method)})`, `Delivering to: ${p.address}`], items: p.items,
         link: `${SITE}/orders/${id}`, linkLabel: 'Track your order' }
     case 'order_status': {
       const s = p.status
-      const msg = s === 'confirmed' ? 'The restaurant has confirmed your order.'
+      const msg = s === 'confirmed' ? `${rn ?? 'The restaurant'} has confirmed your order.`
         : s === 'preparing' ? 'Your food is being prepared.' : 'Your order is on its way to you.'
       const subj = s === 'confirmed' ? `Order #${id} is confirmed` : s === 'preparing' ? `Order #${id} is being prepared` : `Order #${id} is on its way`
-      return { subject: subj, intro: `${hi} ${msg}`, facts: [`Order #${id}`, `Total: ${total} (${payLabel(p.payment_method)})`], items: [],
+      return { subject: `${sub}${subj}`, intro: `${hi} ${msg}`, facts: [...rest, `Order #${id}`, `Total: ${total} (${payLabel(p.payment_method)})`], items: [],
         link: `${SITE}/orders/${id}`, linkLabel: 'Track your order' }
     }
     case 'new_order':
-      return { subject: `New order #${id}: ${total} (${payLabel(p.payment_method)})`, intro: `${hi} a new order is waiting for you.`,
-        facts: [`Order #${id}`, `Customer: ${p.customer_first_name ?? ''}`, `Total: ${total} (${payLabel(p.payment_method)})`,
+      return { subject: `${sub}new order #${id}: ${total} (${payLabel(p.payment_method)})`, intro: `${hi} a new order is waiting for you${at ? ' at ' + rn : ''}.`,
+        facts: [...rest, `Order #${id}`, `Customer: ${p.customer_first_name ?? ''}`, `Total: ${total} (${payLabel(p.payment_method)})`,
           `Area: ${p.zone ?? 'Other area'}`, `Address: ${p.address}`], items: p.items,
-        link: `${SITE}/staff/orders`, linkLabel: 'Open the orders page' }
+        link: `${SITE}/restaurant/orders`, linkLabel: 'Open the orders page' }
     case 'rider_assigned':
-      return { subject: `Delivery assigned: order #${id}`, intro: `${hi} you have a new delivery.`,
-        facts: [`Order #${id}`, `Deliver to: ${p.address}`, `Area: ${p.zone ?? 'Other area'}`,
+      return { subject: `${sub}delivery assigned: order #${id}`, intro: `${hi} you have a new delivery${at}.`,
+        facts: [...(rn ? [`Pick up from: ${rn}${p.restaurant_address ? ', ' + p.restaurant_address : ''}`] : []), `Order #${id}`, `Deliver to: ${p.address}`, `Area: ${p.zone ?? 'Other area'}`,
           `Customer: ${p.customer_first_name ?? ''}${p.customer_phone ? ' · ' + p.customer_phone : ''}`,
           p.payment_method === 'cash_on_delivery' ? `Collect cash: ${total}` : 'Already paid online: collect nothing'], items: [],
         link: `${SITE}/rider`, linkLabel: 'Open your deliveries' }
@@ -78,30 +91,34 @@ function compose(row: Row) {
         : d === 'suspend' ? { s: `${p.restaurant_name} has been suspended`, m: 'Your restaurant is suspended and is not taking orders for now.' }
         : { s: `${p.restaurant_name} is live again`, m: 'Your restaurant has been reinstated and can take orders again.' }
       return { subject: t.s, intro: `${hi} ${t.m}`, facts: [`Restaurant: ${p.restaurant_name}`, ...why], items: [],
-        link: `${SITE}/staff/orders`, linkLabel: 'Open your dashboard' }
+        link: `${SITE}/restaurant`, linkLabel: 'Open your dashboard' }
     }
     default:
       throw new Error(`unknown kind ${row.kind}`)
   }
 }
 
+const ORDER_KINDS = ['order_received', 'order_status', 'new_order', 'rider_assigned']
+
 function render(row: Row) {
   const c = compose(row)
-  const text = [c.intro, '', ...c.facts, ...(c.items.length ? ['', itemsText(c.items)] : []), '', `${c.linkLabel}: ${c.link}`, '', NAME].join('\n')
+  // Order mail comes "from" the restaurant it is about; platform mail (applications, decisions) from the platform.
+  const brand = ORDER_KINDS.includes(row.kind) && row.payload.restaurant_name ? String(row.payload.restaurant_name) : NAME
+  const text = [c.intro, '', ...c.facts, ...(c.items.length ? ['', itemsText(c.items)] : []), '', `${c.linkLabel}: ${c.link}`, '', brand].join('\n')
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#222;line-height:1.5">
-<h2 style="margin:0 0 12px">${esc(NAME)}</h2>
+<h2 style="margin:0 0 12px">${esc(brand)}</h2>
 <p>${esc(c.intro)}</p>
 <ul style="padding-left:18px">${c.facts.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
 ${c.items.length ? itemsHtml(c.items) : ''}
 <p style="margin:20px 0"><a href="${esc(c.link)}" style="background:#c0392b;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">${esc(c.linkLabel)}</a></p>
-<p style="color:#888;font-size:12px">You get this email because of your account on ${esc(NAME)}.</p></div>`
-  return { subject: c.subject, text, html }
+<p style="color:#888;font-size:12px">You get this email because of your account on ${esc(NAME)}${brand !== NAME ? `, for ${esc(brand)}` : ''}.</p></div>`
+  return { subject: c.subject, text, html, from: fromFor(brand) }
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 async function send(row: Row): Promise<{ ok: boolean; error?: string; permanent?: boolean }> {
-  const { subject, text, html } = render(row)
+  const { subject, text, html, from } = render(row)
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -111,7 +128,7 @@ async function send(row: Row): Promise<{ ok: boolean; error?: string; permanent?
       // so Resend will not send a second copy.
       'Idempotency-Key': `outbox-${row.id}`,
     },
-    body: JSON.stringify({ from: MAIL_FROM, to: [row.to_email], subject, text, html }),
+    body: JSON.stringify({ from, to: [row.to_email], subject, text, html }),
   })
   if (res.ok) return { ok: true }
   const body = (await res.text()).slice(0, 300)

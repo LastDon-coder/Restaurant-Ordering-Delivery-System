@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { EmptyState, ErrorMessage, Loading } from '../components/StateMessage';
 import { Stars } from '../components/Stars';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { listRestaurants } from '../services/restaurantService';
 import { formatMoney } from '../utils/format';
 
 export default function HomePage() {
+  usePageMeta({ title: 'Restaurant', description: 'Browse restaurants and order food online for delivery.' });
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');          // debounced copy of search
   const [state, setState] = useState({ items: [], loading: true, error: null });

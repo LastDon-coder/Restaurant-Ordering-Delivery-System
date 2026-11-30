@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import AddressSearch from '../components/AddressSearch';
 import { EmptyState, ErrorMessage, Loading } from '../components/StateMessage';
 import { Stars } from '../components/Stars';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { getPlace, listCuisines, listNearbyRestaurants } from '../services/geoService';
 import { formatMoney } from '../utils/format';
 import { friendlyDbError } from '../utils/errors';
@@ -22,6 +23,7 @@ function loadSaved() {
 function save(loc) { try { sessionStorage.setItem('nearby-location', JSON.stringify(loc)); } catch { /* private mode: fine */ } }
 
 export default function NearbyPage() {
+  usePageMeta({ title: 'Restaurants near you', description: 'Find restaurants near you, with distance, rating and delivery time, and order online.' });
   const [loc, setLoc] = useState(loadSaved);                       // { lat, lng, label }
   const [locStatus, setLocStatus] = useState('idle');              // idle | locating | denied | unavailable | resolving
   const [locError, setLocError] = useState('');
