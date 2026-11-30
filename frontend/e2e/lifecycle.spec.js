@@ -3,7 +3,7 @@ import { amounts, openAs, orderCard } from './helpers.js';
 
 // One whole journey on the LIVE project, with the four e2e accounts:
 //   admin adds a delivery area -> customer orders (cash on delivery) into it -> staff confirm, prepare, mark ready,
-//   assign the rider -> rider picks up and delivers -> customer rates the order and reviews the food ->
+//   ask the nearest rider (dispatch) who accepts -> rider picks up and delivers -> customer rates the order and reviews the food ->
 //   admin approves the review (visible on the menu) and then HIDES it again -> admin deletes the area.
 // The test order itself stays in the database (marked "E2E TEST"). Everything public is undone at the end.
 
@@ -15,6 +15,8 @@ const EXTRA = 123;
 const MARKER = `E2E review ${stamp}`;
 const s = { orderId: null, food: null, base: null, zoneCreated: false, approved: false };
 const people = {};
+// The e2e restaurant needs a map pin for dispatch (set it once with SQL, see supabase/tests/README.md). Override with env if needed.
+const E2E_PIN = { lat: Number(process.env.E2E_PIN_LAT || 4.8156), lng: Number(process.env.E2E_PIN_LNG || 7.0498) };
 
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(300_000); // five logins in a row; a slow connection to the live project must not fail the whole file
@@ -114,12 +116,30 @@ test('staff confirm, prepare, mark ready and assign the rider', async () => {
   await at('Preparing');
   await card.getByRole('button', { name: 'Mark ready' }).click();
   await at('Ready for delivery');
-  await expect(card.getByLabel('Choose rider')).toBeVisible();
-  await card.getByLabel('Choose rider').selectOption({ label: 'E2E Rider' });
-  await card.getByRole('button', { name: 'Assign rider' }).click();
-  await expect(card).toContainText('Rider: E2E Rider');
-  // Realtime: the job appears on the rider's already-open page without a reload.
-  await expect(orderCard(people.rider.page, s.orderId)).toBeVisible({ timeout: 15_000 });
+  await expect(card).toContainText('Pending · no rider yet');
+
+  // Dispatch: the rider goes online (faked position next to the restaurant pin), the restaurant finds riders, asks the
+  // closest one, and the rider accepts. Without a Google key the ranking uses the straight-line estimate, which is fine here.
+  const rider = people.rider;
+  await rider.context.grantPermissions(['geolocation']);
+  await rider.context.setGeolocation({ latitude: E2E_PIN.lat, longitude: E2E_PIN.lng });
+  await rider.page.getByRole('button', { name: 'Go online' }).click();
+  await expect(rider.page.getByRole('button', { name: 'Go offline' })).toBeVisible({ timeout: 20_000 });
+
+  await page.goto('/restaurant/dispatch');
+  const row = orderCard(page, s.orderId);
+  await expect(row).toBeVisible();
+  await row.getByRole('button', { name: 'Find riders' }).click();
+  await expect(row.getByRole('button', { name: 'Ask E2E' })).toBeVisible({ timeout: 20_000 });
+  await expect(row).not.toContainText(/\+?\d{9,}/); // no phone number anywhere on the restaurant's card
+  await row.getByRole('button', { name: 'Ask E2E' }).click();
+  await expect(row).toContainText('Waiting for');
+
+  // Realtime: the request appears on the rider's already-open page without a reload; accepting creates the delivery.
+  await expect(rider.page.getByText('New delivery request')).toBeVisible({ timeout: 20_000 });
+  await rider.page.getByRole('button', { name: 'Accept', exact: true }).click();
+  await expect(orderCard(rider.page, s.orderId)).toBeVisible({ timeout: 20_000 });
+  await expect(row).toContainText('Accepted', { timeout: 20_000 });
 });
 
 test('rider picks up and delivers', async () => {

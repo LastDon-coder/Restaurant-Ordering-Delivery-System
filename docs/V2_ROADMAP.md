@@ -96,6 +96,12 @@ verification beyond admin approval, automated bank payouts.
 - Not built (needs address geocoding): the customer's drop-off pin at checkout and a distance-based ETA. Browsers pause web pages in the background, so the rider must keep the page open while sharing.
 - Tests: `tracking.test.sql` and a faked-location step in the browser lifecycle test.
 
+### Phase 7b: Near-me page and rider dispatch DONE (Google Maps Platform)
+- Customers: `/nearby` finds restaurants within a radius (default 5 km) from the browser location or a searched address; filters (cuisine, price, rating, delivery time), sort by distance or ETA, categories, photos, rating, open/closed and an estimated delivery time (prep time + straight-line travel). Restaurants without a map pin do not appear. Owners set the pin by address search (server geocodes).
+- Restaurants: `/restaurant/dispatch` shows incoming orders and nearby available riders ranked by real driving time (Google Routes, estimate fallback). The restaurant asks one rider; if they do not accept within 3 minutes the next nearest available rider is asked automatically (pg_cron every 15 s). Stages: pending, assigned, accepted, picked up, delivered (or failed).
+- Riders: Online / Break / Offline switch with live GPS only while online; job offers with a countdown. Riders appear to restaurants as first name + status + distance only; the profiles policy no longer lets restaurants read rider phone numbers.
+- Setup and keys: `docs/GOOGLE_MAPS_SETUP.md`. Tests: `nearby.test.sql`, `dispatch.test.sql`, `rider_privacy.test.sql`.
+
 ### Phase 8: Notifications, SEO, polish
 - Emails per restaurant (staff emails go only to that restaurant's team; restaurant name in the sender and subject).
 - Sitemap lists each restaurant page; canonical tags and page titles per restaurant.

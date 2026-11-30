@@ -61,7 +61,7 @@ The database is the hosted Supabase project; the migrations in `supabase/migrati
   is the report (`FAILURES: 0` = pass). Details: `supabase/tests/README.md`.
 - **Browser tests:** copy `frontend/.env.e2e.example` to `frontend/.env.e2e`, fill in the four e2e account passwords, then
   `cd frontend`, `npx playwright install chromium` (once) and `npm run e2e`. They run against the live project and place a
-  clearly marked test order (`E2E TEST`).
+  clearly marked test order (`E2E TEST`). The e2e restaurant needs a map pin for the dispatch step: `update public.restaurants set lat = 4.8156, lng = 7.0498, location_label = 'E2E pin' where id = <e2e restaurant id>;`.
 
 ## Deploy and configure
 
@@ -69,6 +69,7 @@ The database is the hosted Supabase project; the migrations in `supabase/migrati
 - **Database:** apply new files from `supabase/migrations/`.
 - **Edge Functions:** see `supabase/functions/README.md` for each function and its secrets
   (`PAYSTACK_SECRET_KEY`, `ALLOWED_ORIGIN`, `RESEND_API_KEY`, `MAIL_FROM`...).
+- **Google Maps (optional but needed for address search and driving times):** see `docs/GOOGLE_MAPS_SETUP.md` (`GOOGLE_MAPS_SERVER_KEY` secret, `VITE_GOOGLE_MAPS_BROWSER_KEY` in Vercel).
 - **Supabase Auth:** list the site address under Authentication -> URL Configuration -> Redirect URLs
   (needed for invite and password-reset links).
 

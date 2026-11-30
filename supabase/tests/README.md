@@ -41,6 +41,12 @@ and who can see the connection. (The Paystack calls themselves need Paystack TES
 
 `tracking.test.sql` (37 checks) covers version 2 Phase 7: only the assigned rider can report a location (and only while out for delivery), coordinate validation, the 3-second throttle, who can read the point, no direct writes, deletion when a delivery ends or the rider changes, and the 24-hour purge.
 
+`nearby.test.sql` (59 checks) covers the near-me page: pins and listing details (owner/manager only), no coordinates or phones in results, radius, filters, sorting, open-first ordering and the pin-saving permission.
+
+`dispatch.test.sql` (101 checks) covers rider dispatch: online/offline presence, nearby riders (first name only), ranking, one open offer per order and rider, accept / decline / 3-minute expiry cascading to the next rider, auto-offline, and what restaurants, riders and customers may see.
+
+`rider_privacy.test.sql` (6 checks) covers that restaurant owners and staff cannot read a rider's profile (phone, last name), while the rider, the admin and team management still work.
+
 **Run any file:** paste the whole file into the Supabase SQL editor and run it. Everything happens inside one transaction that
 is rolled back at the end, so no data is kept. The SQL editor shows an "error" that starts with `TEST REPORT`: that
 message is the report. `FAILURES: 0` means everything passed; any line starting with `FAIL` tells you what broke.
