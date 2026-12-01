@@ -36,9 +36,21 @@ class HttpError extends Error {
 }
 
 // ---------- helpers ----------
+// WHY cf-connecting-ip first: the platform's edge sets it, a caller cannot. The FIRST x-forwarded-for hop can be made up by
+// the caller, so when we must fall back to it we take the LAST hop (the one the edge itself appended).
 function clientIp(req: Request): string {
-  const f = req.headers.get('x-forwarded-for') ?? req.headers.get('cf-connecting-ip') ?? 'unknown'
-  return f.split(',')[0].trim().slice(0, 60) || 'unknown'
+  const cf = req.headers.get('cf-connecting-ip')
+  if (cf) return cf.trim().slice(0, 60)
+  const hops = (req.headers.get('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean)
+  return (hops[hops.length - 1] ?? 'unknown').slice(0, 60)
+}
+
+// Messages from our own database functions (raise exception ... errcode) are written for users; anything else is not.
+const SAFE_CODES = new Set(['42501', 'P0002', '22023', '55000'])
+function dbError(error: { code?: string; message: string }): HttpError {
+  if (error.code && SAFE_CODES.has(error.code)) return new HttpError(error.code === '42501' ? 403 : 400, error.message)
+  console.error('database error:', error.code, error.message)
+  return new HttpError(400, 'Could not do that')
 }
 
 async function allow(key: string, limit: number, windowSeconds: number) {
@@ -113,6 +125,8 @@ async function autocomplete(req: Request, body: Record<string, unknown>) {
   const user = await userFrom(req)
   const who = user ? `u:${user.id}` : `ip:${clientIp(req)}`
   if (!(await allow(`ac:${who}`, 30, 60))) throw new HttpError(429, 'Too many searches, slow down')
+  // A daily cap per person too, so one client cannot use up the shared daily budget for everyone.
+  if (!(await allow(`acd:${who}`, user ? 600 : 200, 86400))) throw new HttpError(429, 'Too many searches today, please try again tomorrow')
   if (!(await allow('g:autocomplete', DAILY_AUTOCOMPLETE, 86400))) throw new HttpError(429, 'Address search is busy, please try again later')
 
   const payload: Record<string, unknown> = { input, includedRegionCodes: [REGION], languageCode: 'en' }
@@ -161,12 +175,14 @@ async function saveRestaurantPin(req: Request, body: Record<string, unknown>) {
   // Permission is checked in the database BEFORE we spend a Google call on it...
   const { data: ok } = await admin.rpc('geo_can_set_pin', { p_user: user.id, p_restaurant: restaurantId })
   if (ok !== true) throw new HttpError(403, "Only the restaurant's owner or manager can set its location")
+  // A pin cannot be moved around all day: moving it is how someone could sweep the city for nearby riders.
+  if (!(await allow(`pinr:${restaurantId}`, 5, 86400))) throw new HttpError(429, 'The location was changed too often today, try again tomorrow')
   // ...then Google tells US where the place is. The browser's idea of coordinates is never used.
   const p = await placeDetails(placeId, cleanSession(body.session))
   const { error } = await admin.rpc('geo_save_restaurant_location', {
     p_user: user.id, p_restaurant: restaurantId, p_lat: p.lat, p_lng: p.lng, p_label: p.label,
   })
-  if (error) throw new HttpError(error.code === '42501' ? 403 : 400, error.message)
+  if (error) throw dbError(error)
   return respond(200, 'Location saved', { label: p.label, lat: p.lat, lng: p.lng })
 }
 
@@ -185,8 +201,8 @@ async function rankRiders(req: Request, body: Record<string, unknown>) {
   // 1. Who could take it, and where they are (the database checks that THIS user works for THIS order's restaurant).
   const { data: cand, error: candErr } = await admin.rpc('dispatch_candidates', { p_user: user.id, p_order: orderId })
   if (candErr) {
-    const code = candErr.code
-    throw new HttpError(code === 'P0002' ? 404 : code === '55000' ? 409 : 400, candErr.message)
+    const e = dbError(candErr)
+    throw new HttpError(candErr.code === 'P0002' ? 404 : candErr.code === '55000' ? 409 : e.status, e.message)
   }
   const riders = (cand.riders ?? []) as { rider_id: string; lat: number; lng: number; straight_km: number }[]
   const rest = cand.restaurant as { lat: number; lng: number }
@@ -222,7 +238,10 @@ async function rankRiders(req: Request, body: Record<string, unknown>) {
 
   // 3. Store the queue (closest first). The cascade uses exactly this order.
   const { error: setErr } = await admin.rpc('dispatch_set_ranking', { p_user: user.id, p_order: orderId, p_rankings: rankings })
-  if (setErr) throw new HttpError(setErr.code === 'P0002' ? 404 : setErr.code === '55000' ? 409 : 400, setErr.message)
+  if (setErr) {
+    const e = dbError(setErr)
+    throw new HttpError(setErr.code === 'P0002' ? 404 : setErr.code === '55000' ? 409 : e.status, e.message)
+  }
 
   // 4. Return what the screen needs: first name, minutes, km. No contact details.
   const { data: queue } = await admin

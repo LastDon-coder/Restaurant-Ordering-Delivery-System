@@ -75,5 +75,7 @@ The database is the hosted Supabase project; the migrations in `supabase/migrati
 
 ## Still to do before real customers
 
+Full list: `docs/RELEASE_CHECKLIST.md`. In short:
+
 Paystack live keys and webhook, a custom SMTP sender for Supabase Auth emails, a verified Resend sending domain,
 a custom domain (then set `VITE_SITE_URL` in Vercel and update the address in `robots.txt`; `/sitemap.xml` is generated automatically), and leaked-password protection (Supabase Auth settings).

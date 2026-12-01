@@ -47,7 +47,7 @@ and who can see the connection. (The Paystack calls themselves need Paystack TES
 
 `rider_privacy.test.sql` (6 checks) covers that restaurant owners and staff cannot read a rider's profile (phone, last name), while the rider, the admin and team management still work.
 
-`rider_phone.test.sql` (6 checks) covers that a restaurant team sees the phone only of the rider who accepted one of its orders (never other riders, never another restaurant's board) and that customers never receive it.
+`rider_phone.test.sql` (9 checks) covers that a restaurant team sees the phone only of the rider who ACCEPTED an offer for its order (a direct assignment shows none; never other riders, never another restaurant's board), that busy riders are listed without coordinates, and that customers never receive any of it.
 
 `email_context.test.sql` (6 checks) covers Phase 8: order emails carry the restaurant's name, address and phone, the customer mail is queued with it, and the new-order mail reaches only that restaurant's team.
 

@@ -108,9 +108,17 @@ verification beyond admin approval, automated bank payouts.
 - **Sitemap:** `/sitemap.xml` is built on demand by `frontend/api/sitemap.js` from the public list of active restaurants (cached an hour), so approving or suspending a restaurant updates it with no code change. The static `sitemap.xml` was removed.
 - Known limit: search engines that do not run JavaScript only see the default title. Pre-rendering is a later option if SEO becomes important.
 
-### Phase 9: Tests and release
-- Extend the browser tests (two restaurants, cross-restaurant isolation, tracking with a faked location).
-- Update README, ER diagram, and deploy checklist; backfill rehearsal on a copy before the real migration.
+### Phase 9: Tests and release (in progress: code side DONE, your go-live steps remain)
+- **Independent security review** of the Google + dispatch code. Fixed (migration `20261201110001_dispatch_security_fixes.sql` and the `geo` function):
+  - exact rider positions are shown to restaurants only for AVAILABLE riders (busy / on-delivery riders were trackable by moving a restaurant pin);
+  - a restaurant pin can be changed 5 times a day;
+  - address-search limits use the platform's real client IP (not a spoofable header), with a daily cap per person so one client cannot use up everyone's budget;
+  - Accept and Cancel no longer deadlock (the order is locked before the offer);
+  - going offline or on a break hands a waiting offer to the next rider at once;
+  - a rider's phone is shown only if they ACCEPTED an offer for that order;
+  - raw database error text is no longer returned to the browser.
+- Release checklist: `docs/RELEASE_CHECKLIST.md`.
+- Still yours: run the older SQL files and `npm run e2e` once more, the Paystack sandbox walk-through, and the settings in the checklist.
 
 ## Permission matrix (target)
 
