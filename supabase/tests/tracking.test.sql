@@ -113,7 +113,7 @@ begin
 
   ---------- no direct writes ----------
   perform pg_temp.as_user(rd);
-  r := r || pg_temp.expect('the rider cannot insert a row directly', format('insert into public.delivery_locations (delivery_id, order_id, rider_id, lat, lng) values (%s, %s, %L, 1, 1)', dl, o1, rd), '42501');
+  r := r || pg_temp.expect('the rider cannot insert a row directly', format('insert into public.delivery_locations (delivery_id, order_id, lat, lng) values (%s, %s, 1, 1)', dl, o1), '42501');
   r := r || pg_temp.expect('the rider cannot edit a row directly', format('update public.delivery_locations set lat = 1 where order_id = %s', o1), '42501');
   r := r || pg_temp.expect('the rider cannot delete a row directly', format('delete from public.delivery_locations where order_id = %s', o1), '42501');
   perform pg_temp.as_user(c1);
@@ -137,12 +137,21 @@ begin
 
   ---------- 24-hour purge ----------
   perform pg_temp.as_su();
-  insert into public.delivery_locations (delivery_id, order_id, rider_id, lat, lng, updated_at) values (dl, o1, rd2, 4.8, 7.0, now() - interval '25 hours');
+  insert into public.delivery_locations (delivery_id, order_id, lat, lng, updated_at) values (dl, o1, 4.8, 7.0, now() - interval '25 hours');
   n := private.purge_old_locations();
   r := r || pg_temp.m('the purge removes points older than 24 hours', n >= 1 and (select count(*) from public.delivery_locations where order_id = o1) = 0);
-  insert into public.delivery_locations (delivery_id, order_id, rider_id, lat, lng) values (dl, o1, rd2, 4.8, 7.0);
+  insert into public.delivery_locations (delivery_id, order_id, lat, lng) values (dl, o1, 4.8, 7.0);
   perform private.purge_old_locations();
   r := r || pg_temp.m('...and keeps a recent one', (select count(*) from public.delivery_locations where order_id = o1) = 1);
+
+  ---------- audit additions (Dec 2026) ----------
+  r := r || pg_temp.m('the location row carries no rider id (customers must not learn it)', not exists (
+    select 1 from information_schema.columns where table_schema = 'public' and table_name = 'delivery_locations' and column_name = 'rider_id'));
+  perform pg_temp.as_su();
+  delete from public.delivery_locations where order_id = o1;
+  insert into public.delivery_locations (delivery_id, order_id, lat, lng) values (dl, o1, 4.8, 7.0);
+  update public.orders set order_status = 'cancelled' where id = o1;
+  r := r || pg_temp.m('an order that leaves out-for-delivery (cancelled) deletes the point', (select count(*) from public.delivery_locations where order_id = o1) = 0);
 
   select count(*) into n from unnest(r) x where x like 'FAIL%';
   raise exception E'TEST REPORT\nFAILURES: %\nTOTAL: %\n%', n, array_length(r, 1), array_to_string(r, E'\n');

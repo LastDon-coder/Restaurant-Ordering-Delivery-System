@@ -33,7 +33,7 @@ export default function RestaurantPage() {
       ...(restaurant.address ? { address: restaurant.address } : {}),
       ...(restaurant.phone ? { telephone: restaurant.phone } : {}),
     },
-  } : { title: null });
+  } : notFound ? { title: 'Restaurant not found', noindex: true } : { title: null });
 
   if (loading) return <Loading label="Loading the menu…" />;
   if (notFound) {

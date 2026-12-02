@@ -1,6 +1,6 @@
 // Vercel serverless function: GET /sitemap.xml (see the rewrite in vercel.json).
 // WHY a function and not a file: the list of restaurants changes as restaurants are approved or suspended. This reads the
-// same public list the home page uses (list_restaurants: active restaurants only, no private data) and builds the XML.
+// public list_restaurant_slugs() function (active restaurants only, slugs only, no cap) and builds the XML.
 // Needs the existing project env vars VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (both public values).
 const SITE = (process.env.VITE_SITE_URL || 'https://restaurant-ordering-delivery.vercel.app').replace(/\/+$/, '');
 
@@ -11,13 +11,13 @@ async function liveSlugs() {
   const base = process.env.VITE_SUPABASE_URL;
   const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key) return [];
-  const res = await fetch(`${base.replace(/\/+$/, '')}/rest/v1/rpc/list_restaurants`, {
+  const res = await fetch(`${base.replace(/\/+$/, '')}/rest/v1/rpc/list_restaurant_slugs`, {
     method: 'POST',
     headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_search: null }),
+    body: '{}',
     signal: AbortSignal.timeout(8000),
   });
-  if (!res.ok) throw new Error(`list_restaurants ${res.status}`);
+  if (!res.ok) throw new Error(`list_restaurant_slugs ${res.status}`);
   const rows = await res.json();
   // Slugs are validated before they go in a URL: lower-case letters, digits and dashes only.
   return rows.map((r) => r.slug).filter((s) => typeof s === 'string' && /^[a-z0-9][a-z0-9-]{0,80}$/.test(s));

@@ -141,3 +141,6 @@ verification beyond admin approval, automated bank payouts.
 Settled: restaurants sign up themselves and the admin approves them (admin is emailed); restaurants assign riders.
 Still assumed (tell me if wrong): shared rider pool; manual payouts with a commission ledger (Paystack split payments
 later); no drop-off map pin at checkout in v2 (text address plus the rider's live position only).
+
+### Audit of phases 6-9 (Dec 2026)
+Fixed: delivery_locations no longer stores rider_id (customers can read these rows); a rider's point is deleted when the ORDER leaves out_for_delivery; sitemap lists all active restaurants via `list_restaurant_slugs()`; not-found restaurant pages are `noindex`; realtime/tracking tests extended.

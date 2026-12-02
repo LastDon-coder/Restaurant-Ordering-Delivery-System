@@ -15,7 +15,7 @@ function setMeta(attr, key, content) {
 // WHY here: this is a single-page app, so index.html is the same for every route. Search engines that run JavaScript
 // (Google, Bing) read what this sets; the values go back to the defaults when the page is left.
 // Pass { title: null } while data is still loading to leave the previous values alone.
-export function usePageMeta({ title, description, image, jsonLd } = {}) {
+export function usePageMeta({ title, description, image, jsonLd, noindex } = {}) {
   const ld = jsonLd ? JSON.stringify(jsonLd) : '';
   useEffect(() => {
     if (!title) return undefined;
@@ -29,6 +29,7 @@ export function usePageMeta({ title, description, image, jsonLd } = {}) {
     setMeta('property', 'og:site_name', PLATFORM);
     setMeta('property', 'og:image', image || '');
     setMeta('name', 'twitter:card', image ? 'summary_large_image' : 'summary');
+    if (noindex) setMeta('name', 'robots', 'noindex, nofollow');
     let script = null;
     if (ld) {
       script = document.createElement('script');
@@ -41,7 +42,8 @@ export function usePageMeta({ title, description, image, jsonLd } = {}) {
       setMeta('name', 'description', DEFAULT_DESC);
       ['og:title', 'og:description', 'og:type', 'og:site_name', 'og:image'].forEach((k) => setMeta('property', k, ''));
       setMeta('name', 'twitter:card', '');
+      if (noindex) setMeta('name', 'robots', '');
       if (script) script.remove();
     };
-  }, [title, description, image, ld]);
+  }, [title, description, image, ld, noindex]);
 }

@@ -37,6 +37,10 @@ begin
   r := r || pg_temp.m('orders and deliveries are published to Realtime',
     exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'orders')
     and exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'deliveries'));
+  r := r || pg_temp.m('delivery_locations and delivery_offers are published (live map + rider offers)',
+    (select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename in ('delivery_locations', 'delivery_offers')) = 2);
+  r := r || pg_temp.m('rider_presence is NOT published (rider positions must not be broadcast)',
+    not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'rider_presence'));
   r := r || pg_temp.m('no money or secret table is published (payments, ledger, payouts, settlement, refund requests, ...)',
     not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'
                 and tablename in ('payments', 'payment_attempts', 'payment_refunds', 'order_ledger', 'payouts', 'restaurant_settlement', 'refund_requests', 'profiles', 'restaurant_members')));

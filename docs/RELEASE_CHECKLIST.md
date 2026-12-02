@@ -46,3 +46,8 @@ Tick each line before real customers use the platform. "You" = the project owner
 - **Unused indexes / several permissive policies:** harmless at the current size; revisit when there is real traffic.
 - **Riders must keep the page open** while Online (phones pause background web pages); the customer stage refreshes about every 15 s.
 - **Direct "assign rider" (v1 behaviour)** still exists for staff and bypasses the ask/accept step; the rider's phone is then not shown (only accepted riders show it).
+
+## Audit of phases 6-9 (Dec 2026)
+- [ ] Database > Publications > `supabase_realtime` lists exactly: orders, deliveries, delivery_locations, delivery_offers (NOT rider_presence, payments or any money table).
+- [ ] Run `supabase/tests/realtime.test.sql` and `tracking.test.sql` in the SQL Editor: both must end with `FAILURES: 0`.
+- [ ] Open `/sitemap.xml` on the live site: it lists `/`, `/nearby` and one `/r/<slug>` per active restaurant (no 100 cap; uses `list_restaurant_slugs()`).
