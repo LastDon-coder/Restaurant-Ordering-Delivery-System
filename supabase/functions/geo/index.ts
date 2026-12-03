@@ -11,14 +11,58 @@
 // FALLBACK: if Google is down or not configured, riders are still ranked, using a straight-line estimate (source = 'estimate').
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
 const secretKeys = Deno.env.get('SUPABASE_SECRET_KEYS')
 const serviceKey = secretKeys ? JSON.parse(secretKeys)['default'] : Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
+
+// ---------- Browser access and request limits (security audit items 3.1 and 3.2) ----------
+// CORS: only our own site(s) may read answers from a browser. Allowed origins = ALLOWED_ORIGIN (comma-separated) + SITE_URL
+// + the live site + local dev servers. Every call STILL needs a signed-in user's bearer token (no cookies are used); this
+// stops other websites' scripts from reading responses. "Vary: Origin" stops caches mixing answers between origins.
+const CORS_ORIGINS = new Set(
+  [...(Deno.env.get('ALLOWED_ORIGIN') ?? '').split(','), Deno.env.get('SITE_URL') ?? '',
+    'https://restaurant-ordering-delivery.vercel.app', 'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173']
+    .map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean),
+)
+function withCors(req: Request, res: Response): Response {
+  const headers = new Headers(res.headers)
+  headers.append('Vary', 'Origin')
+  const origin = req.headers.get('Origin')
+  if (origin && CORS_ORIGINS.has(origin)) {
+    headers.set('Access-Control-Allow-Origin', origin)
+    headers.set('Access-Control-Allow-Headers', 'authorization, apikey, content-type, x-client-info')
+    headers.set('Access-Control-Allow-Methods', 'POST, OPTIONS')
+    headers.set('Access-Control-Max-Age', '600')
+  }
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers })
+}
+
+// Request bodies here are tiny JSON objects. Anything bigger than 16 KB is refused before it is parsed (413).
+const MAX_BODY_BYTES = 16 * 1024
+const TOO_LARGE = 'too_large' as const
+async function readJsonCapped(req: Request): Promise<Record<string, unknown> | null | typeof TOO_LARGE> {
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return TOO_LARGE
+  const reader = req.body?.getReader()
+  if (!reader) return null
+  const chunks: Uint8Array[] = []
+  let total = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    total += value.length
+    if (total > MAX_BODY_BYTES) { await reader.cancel(); return TOO_LARGE }
+    chunks.push(value)
+  }
+  const bytes = new Uint8Array(total)
+  let at = 0
+  for (const c of chunks) { bytes.set(c, at); at += c.length }
+  try {
+    const parsed = JSON.parse(new TextDecoder().decode(bytes))
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
 
 const REGION = (Deno.env.get('GEO_REGION') ?? 'ng').toLowerCase()               // limit address suggestions to one country
 const DAILY_AUTOCOMPLETE = Number(Deno.env.get('GEO_DAILY_AUTOCOMPLETE') ?? 5000)
@@ -27,7 +71,7 @@ const DAILY_ROUTES = Number(Deno.env.get('GEO_DAILY_ROUTES') ?? 3000)
 
 function respond(status: number, message: string, data: unknown = null) {
   return new Response(JSON.stringify({ success: status < 400, message, data }), {
-    status, headers: { ...cors, 'Content-Type': 'application/json' },
+    status, headers: { 'Content-Type': 'application/json' },
   })
 }
 
@@ -255,12 +299,13 @@ async function rankRiders(req: Request, body: Record<string, unknown>) {
   return respond(200, list.length ? 'OK' : 'No riders are available right now', { riders: list, google: googleUsed })
 }
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+const handle = async (req: Request): Promise<Response> => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204 })
   if (req.method !== 'POST') return respond(405, 'Method not allowed')
   try {
-    const body = (await req.json().catch(() => null)) as Record<string, unknown> | null
-    if (!body || typeof body !== 'object') return respond(400, 'Send a JSON body')
+    const body = await readJsonCapped(req)
+    if (body === TOO_LARGE) return respond(413, 'Request too large')
+    if (!body) return respond(400, 'Send a JSON body')
     const action = new URL(req.url).pathname.replace(/\/+$/, '').split('/').pop()
     switch (action) {
       case 'autocomplete': return await autocomplete(req, body)
@@ -274,4 +319,6 @@ Deno.serve(async (req) => {
     console.error('geo failed:', e instanceof Error ? e.message : e)
     return respond(500, 'Something went wrong')
   }
-})
+}
+
+Deno.serve(async (req) => withCors(req, await handle(req)))

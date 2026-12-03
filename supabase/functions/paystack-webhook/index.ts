@@ -12,7 +12,7 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, serviceKey, {
 
 const toHex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 
-async function sign(secret: string, body: Uint8Array) {
+async function sign(secret: string, body: BufferSource) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign'])
   return toHex(await crypto.subtle.sign('HMAC', key, body))
 }
@@ -33,7 +33,10 @@ Deno.serve(async (req) => {
   const secret = Deno.env.get('PAYSTACK_SECRET_KEY')
   if (!secret) return reply(503, { received: false })
 
+  // Paystack events are small. Refuse anything over 256 KB before reading it (the signature is checked on what we read).
+  if (Number(req.headers.get('content-length') ?? 0) > 256 * 1024) return reply(413, { received: false })
   const raw = new Uint8Array(await req.arrayBuffer())
+  if (raw.length > 256 * 1024) return reply(413, { received: false })
   const given = (req.headers.get('x-paystack-signature') ?? '').toLowerCase()
   if (!given || !safeEqual(given, await sign(secret, raw))) return reply(401, { received: false })
 

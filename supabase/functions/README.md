@@ -8,7 +8,7 @@
 
 ## Secrets (Supabase Dashboard > Edge Functions > Secrets, never in git)
 - `PAYSTACK_SECRET_KEY` (required) - `sk_test_...` while testing, `sk_live_...` only for production.
-- `ALLOWED_ORIGIN` (optional, default `http://localhost:5173`) - the React app's origin (CORS).
+- `ALLOWED_ORIGIN` (optional, default `http://localhost:5173`) - the React app's origin(s), comma-separated. Browser access (CORS) is limited to these plus `SITE_URL`, the live site and local dev servers.
 - `FRONTEND_URL` / `PAYSTACK_CALLBACK_URL` (optional) - where Paystack sends the customer after paying (default `<origin>/payment/callback`).
 
 ## Paystack dashboard
@@ -75,3 +75,10 @@ to its bank itself, so those orders do not add to the balance the platform owes.
 is bigger than the restaurant's share on a very small order), the customer gets an ordinary payment and the order is booked as
 platform-collected. Test in Paystack TEST mode first, including a refund of a split order: Paystack's docs do not describe how a
 refund on a split transaction is funded, so check it in the dashboard before going live.
+
+
+## Limits and protections (all browser-facing functions)
+- Request bodies over 16 KB are refused with 413 (webhook: 256 KB). Unknown fields are rejected on `payments` and `restaurant-bank`.
+- Per-IP and per-user rate limits use `public.geo_hit`; if the limiter is down the request is refused (503), never allowed.
+- CORS answers only for allowed origins and always sends `Vary: Origin`.
+- Test: `deno run -A supabase/tests/edge_http_guard.test.ts`.

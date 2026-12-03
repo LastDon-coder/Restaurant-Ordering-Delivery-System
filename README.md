@@ -2,7 +2,8 @@
 
 A full-stack web app that lets a restaurant take food orders online, collect payment, and run deliveries.
 Customers browse the menu, order and track their order. Staff run the kitchen, admins manage the menu, delivery
-fees, reviews, refunds and people, and riders deliver. Version 1 is a single restaurant.
+fees, reviews, refunds and people, and riders deliver. Version 2 is multi-restaurant: each restaurant has its own menu, staff, bank account and
+dashboard, with live order tracking and nearby-rider dispatch.
 
 **Live:** https://restaurant-ordering-delivery.vercel.app
 

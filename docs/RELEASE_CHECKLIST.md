@@ -4,7 +4,7 @@ Tick each line before real customers use the platform. "You" = the project owner
 
 ## 1. Tests (run after every migration)
 - [ ] **Database tests:** paste each file from `supabase/tests/` into the Supabase SQL editor; every one must end with `FAILURES: 0`.
-  Files: `business_rules`, `reviews`, `notifications`, `tenancy_foundation`, `tenancy`, `restaurant_applications`, `restaurant_dashboard`,
+  Files: `auth_lifecycle` (33/33), `payment_hardening` (14/14), `business_rules`, `reviews`, `notifications`, `tenancy_foundation`, `tenancy`, `restaurant_applications`, `restaurant_dashboard`,
   `ledger`, `reports`, `payouts`, `split`, `audit_fixes`, `realtime`, `tracking`, `nearby`, `dispatch`, `rider_privacy`, `rider_phone`, `email_context`.
   Last full results on the live project: `dispatch` 101/101, `rider_privacy` 6/6, `rider_phone` 9/9, `email_context` 6/6, `nearby` 59/59 (the older files passed at their phase; re-run them once now).
 - [ ] **Browser tests:** `cd frontend && npx playwright install chromium && npm run e2e`. First give the e2e restaurant a map pin (see README), otherwise the dispatch step fails.
@@ -51,3 +51,15 @@ Tick each line before real customers use the platform. "You" = the project owner
 - [ ] Database > Publications > `supabase_realtime` lists exactly: orders, deliveries, delivery_locations, delivery_offers (NOT rider_presence, payments or any money table).
 - [ ] Run `supabase/tests/realtime.test.sql` and `tracking.test.sql` in the SQL Editor: both must end with `FAILURES: 0`.
 - [ ] Open `/sitemap.xml` on the live site: it lists `/`, `/nearby` and one `/r/<slug>` per active restaurant (no 100 cap; uses `list_restaurant_slugs()`).
+
+## 8. Sign-off (fill in before launch)
+| Area | Owner | Evidence (link, screenshot or date) | Done |
+|---|---|---|---|
+| Database tests all `FAILURES: 0` | | | [ ] |
+| Browser tests pass | | | [ ] |
+| Supabase auth settings (leaked-password protection, SMTP, redirect URLs) | | | [ ] |
+| Edge Function secrets verified (names only, never values) | | | [ ] |
+| Paystack sandbox walk-through, then one live payment and refund | | | [ ] |
+| Security headers verified live; CSP moved from Report-Only to enforced | | | [ ] |
+| Backups confirmed and a restore tried once | | | [ ] |
+| Real-device rider test | | | [ ] |

@@ -30,3 +30,20 @@ Customer isolation; restaurant isolation (menus, orders, payouts, bank details);
 
 ## Decision
 Proceed with focused remediation and production verification before a broad public launch; repeat the review once P0 and P1 items have evidence.
+
+## Remediation status (3 Dec 2026)
+| # | Status | Evidence / what is left for the owner |
+|---|---|---|
+| 3.1 | Fixed + deployed | Origin allowlist with `Vary: Origin` in all browser-facing functions; `supabase/tests/edge_http_guard.test.ts` (15 cases). Owner: confirm a live preflight from the site and check the `ALLOWED_ORIGIN` secret value. |
+| 3.2 | Fixed + deployed | 16 KB body cap (413), per-IP and per-user limits via `geo_hit` (fail closed), unknown fields rejected. Owner: watch function logs for 429/503. |
+| 3.3 | Verified on live DB | Grants/RLS/exposed functions checked against migrations; tracking 39/39, realtime 18/18. No Storage buckets exist (see `STORAGE_GUIDE.md`). Owner: re-run older SQL test files once. |
+| 3.4 | Verified on live DB | `auth_lifecycle.test.sql` 33/33: deactivation and role changes take effect immediately with an old token. Owner: manual check of sign-out, reset email and leaked-password protection in the dashboard. |
+| 3.5 | Verified on live DB | All `admin_*` functions guarded; anon has no execute; non-admins refused; admin cannot demote or deactivate self. |
+| 3.6 | Fixed + deployed | Same guard pattern in every Edge Function; webhook size cap added. |
+| 3.7 | Partly done | Working tree and CI secret scan clean. Owner: rotate nothing found; review Vercel/Supabase variables and separate dev/prod keys. |
+| 3.8 | Fixed + tested | `payment_hardening.test.sql` 14/14 (idempotent webhook, amount/currency checks). Owner: Paystack sandbox walk-through. Reconciliation view proposed, not built (needs your OK). |
+| 3.9 | Guide written | `docs/STORAGE_GUIDE.md`; nothing to enforce until uploads exist. |
+| 3.10 | In place, report-only | Headers in `frontend/vercel.json`; CSP is Report-Only. Owner: browse checkout and maps, check the console for violations, then enforce. |
+| 4.1 | Done | `.github/workflows/ci.yml` (build, deno check, guard tests, secret scan, audit). No lint script exists yet; DB and e2e tests stay manual. |
+| 4.2 | Done | README updated for V2. |
+| 4.3 | Done | Sign-off table with owner and evidence columns in `docs/RELEASE_CHECKLIST.md`. |

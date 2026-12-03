@@ -1,0 +1,54 @@
+# Runs on every push and pull request. No database or secrets needed: it builds the app, type-checks the
+# Edge Functions, runs the function guard tests, scans for committed secrets and audits dependencies.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+      - name: Dependency audit (fails on high or critical)
+        run: npm audit --omit=dev --audit-level=high
+  edge-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check every Edge Function
+        run: for f in supabase/functions/*/index.ts; do deno check "$f"; done
+      - name: HTTP guard tests (body cap, CORS, method checks)
+        run: deno run -A supabase/tests/edge_http_guard.test.ts
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Look for committed secrets
+        run: |
+          set -u
+          pattern='(sk_live_[A-Za-z0-9]{10,}|sk_test_[A-Za-z0-9]{10,}|re_[A-Za-z0-9]{20,}|AIza[0-9A-Za-z_-]{35}|sb_secret_[A-Za-z0-9_-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{20,}\.eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,})'
+          if git grep -nIE "$pattern" -- . ':!*.lock' ':!package-lock.json' ':!.github/workflows/ci.yml'; then
+            echo "Possible secret found above. Remove it and rotate the key."; exit 1
+          fi
+          echo "No secrets found."
