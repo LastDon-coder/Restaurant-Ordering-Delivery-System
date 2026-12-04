@@ -4,9 +4,9 @@ Tick each line before real customers use the platform. "You" = the project owner
 
 ## 1. Tests (run after every migration)
 - [ ] **Database tests:** paste each file from `supabase/tests/` into the Supabase SQL editor; every one must end with `FAILURES: 0`.
-  Files: `auth_lifecycle` (33/33), `payment_hardening` (14/14), `business_rules`, `reviews`, `notifications`, `tenancy_foundation`, `tenancy`, `restaurant_applications`, `restaurant_dashboard`,
+  Files: `auth_lifecycle`, `payment_hardening`, `payment_reconciliation`, `business_rules`, `reviews`, `notifications`, `tenancy_foundation`, `tenancy`, `restaurant_applications`, `restaurant_dashboard`,
   `ledger`, `reports`, `payouts`, `split`, `audit_fixes`, `realtime`, `tracking`, `nearby`, `dispatch`, `rider_privacy`, `rider_phone`, `email_context`.
-  Last full results on the live project: `dispatch` 101/101, `rider_privacy` 6/6, `rider_phone` 9/9, `email_context` 6/6, `nearby` 59/59 (the older files passed at their phase; re-run them once now).
+  Last full results on the live project (re-run 4 Dec 2026 after the audit fixes): `auth_lifecycle` 33/33, `payment_reconciliation` 8/8, `tracking` 39/39, `realtime` 18/18, `dispatch` 101/101, `rider_privacy` 6/6, `rider_phone` 9/9, `email_context` 6/6, `nearby` 59/59 (the older files passed at their phase; re-run them once now).
 - [ ] **Browser tests:** `cd frontend && npx playwright install chromium && npm run e2e`. First give the e2e restaurant a map pin (see README), otherwise the dispatch step fails.
 - [ ] **Security advisors:** Supabase Dashboard -> Advisors. Expected leftovers are explained in the "Known and accepted" list below.
 
