@@ -41,7 +41,7 @@ Proceed with focused remediation and production verification before a broad publ
 | 3.5 | Verified on live DB | All `admin_*` functions guarded; anon has no execute; non-admins refused; admin cannot demote or deactivate self. |
 | 3.6 | Fixed + deployed | Same guard pattern in every Edge Function; webhook size cap added. |
 | 3.7 | Partly done | Working tree and CI secret scan clean. Owner: rotate nothing found; review Vercel/Supabase variables and separate dev/prod keys. |
-| 3.8 | Fixed + tested | `payment_hardening.test.sql` 14/14 (idempotent webhook, amount/currency checks). Owner: Paystack sandbox walk-through. Reconciliation built: `admin_payment_reconciliation(days)` (admin only, read-only; flags amount mismatch, paid-but-closed, stale pending, repeated attempts), tested 8/8. No screen for it yet; call it from the admin dashboard when you want one. |
+| 3.8 | Fixed + tested | `payment_hardening.test.sql` 14/14 (idempotent webhook, amount/currency checks). Owner: Paystack sandbox walk-through. Reconciliation built: `admin_payment_reconciliation(days)` (admin only, read-only; flags amount mismatch, paid-but-closed, stale pending, repeated attempts), tested 8/8. Screen: Admin > Review (`/admin/payments-review`). |
 | 3.9 | Guide written | `docs/STORAGE_GUIDE.md`; nothing to enforce until uploads exist. |
 | 3.10 | In place, report-only | Headers in `frontend/vercel.json`; CSP is Report-Only. Owner: browse checkout and maps, check the console for violations, then enforce. |
 | 4.1 | Done | `.github/workflows/ci.yml` (build, deno check, guard tests, secret scan, audit). No lint script exists yet; DB and e2e tests stay manual. |

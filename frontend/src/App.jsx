@@ -5,6 +5,7 @@ import NearbyPage from './pages/NearbyPage';
 import RestaurantDispatchPage from './pages/RestaurantDispatchPage';
 import AdminMenuPage from './pages/AdminMenuPage';
 import AdminRefundsPage from './pages/AdminRefundsPage';
+import AdminReconciliationPage from './pages/AdminReconciliationPage';
 import RestaurantShell from './components/RestaurantShell';
 import RestaurantSettingsPage from './pages/RestaurantSettingsPage';
 import RestaurantTeamPage from './pages/RestaurantTeamPage';
@@ -75,6 +76,7 @@ export default function App() {
           <Route path="admin/delivery" element={<AdminDeliveryPage />} />
           <Route path="admin/reports" element={<AdminReportsPage />} />
           <Route path="admin/refunds" element={<AdminRefundsPage />} />
+          <Route path="admin/payments-review" element={<AdminReconciliationPage />} />
           <Route path="admin/restaurants" element={<AdminRestaurantsPage />} />
           <Route path="admin/users" element={<AdminUsersPage />} />
         </Route>
