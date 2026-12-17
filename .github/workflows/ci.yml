@@ -1,5 +1,6 @@
 # Runs on every push and pull request. No database or secrets needed: it builds the app, type-checks the
-# Edge Functions, runs the function guard tests, scans for committed secrets and audits dependencies.
+# Edge Functions, runs the function guard tests, scans for committed secrets, audits dependencies, lints the
+# frontend and (when the Supabase variables are set) runs the public browser smoke tests.
 name: CI
 on:
   push:
@@ -21,12 +22,57 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: Lint
+        run: npm run lint
       - run: npm run build
         env:
           VITE_SUPABASE_URL: https://example.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
       - name: Dependency audit (fails on high or critical)
         run: npm audit --omit=dev --audit-level=high
+  # Browser smoke tests: public pages only, no logins, nothing is written. They read the restaurant list from your
+  # Supabase project, so set two repository VARIABLES (Settings -> Secrets and variables -> Actions -> Variables):
+  # VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (both are public values, safe to expose). Prefer a staging
+  # project. Without them the job is skipped (this also keeps fork pull requests green).
+  e2e-smoke:
+    if: ${{ vars.VITE_SUPABASE_URL != '' && vars.VITE_SUPABASE_PUBLISHABLE_KEY != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      - name: Serve the build
+        run: |
+          npm run preview -- --port 4173 --strictPort &
+          for i in $(seq 1 30); do curl -sf http://localhost:4173 >/dev/null && exit 0; sleep 1; done
+          echo "Preview server did not start"; exit 1
+      - name: Smoke tests
+        run: npx playwright test e2e/smoke.spec.js
+        env:
+          E2E_BASE_URL: http://localhost:4173
+      - name: Upload report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            frontend/e2e-report
+            frontend/e2e-results
+          retention-days: 7
   edge-functions:
     runs-on: ubuntu-latest
     steps:

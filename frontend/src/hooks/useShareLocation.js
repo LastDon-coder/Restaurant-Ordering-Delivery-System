@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { updateRiderLocation } from '../services/riderService';
 
 const SEND_EVERY_MS = 10000; // one update per 10 seconds is plenty for a map and easy on the rider's battery and data
