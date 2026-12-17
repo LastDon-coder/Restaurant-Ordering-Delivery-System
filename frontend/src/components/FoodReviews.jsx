@@ -13,7 +13,7 @@ export default function FoodReviews({ foodId }) {
       .then((r) => { setReviews(r); setState('ready'); })
       .catch((e) => { console.error(e); setState('error'); });
   }
-  useEffect(load, [foodId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(load, [foodId]);
 
   if (state === 'loading') return <p className="muted small" role="status">Loading reviews…</p>;
   if (state === 'error') return <p className="field-error" role="alert">Could not load reviews. <button type="button" className="text-link" onClick={load}>Try again</button></p>;
