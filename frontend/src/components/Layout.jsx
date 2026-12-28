@@ -13,11 +13,11 @@ export default function Layout() {
       <header className="site-header">
         <div className="container header-row">
           <Link to="/" className="brand">
-            🍲 Restaurant
+            🍲 Vmart
           </Link>
           <nav className="nav" aria-label="Main">
             <NavLink to="/" end>
-              Restaurants
+              Food
             </NavLink>
             <NavLink to="/nearby">Near me</NavLink>
             {!loading && !user && (
@@ -55,7 +55,7 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="site-footer">
-        <div className="container">© {new Date().getFullYear()} Restaurant</div>
+        <div className="container">© {new Date().getFullYear()} Vmart</div>
       </footer>
     </>
   );
