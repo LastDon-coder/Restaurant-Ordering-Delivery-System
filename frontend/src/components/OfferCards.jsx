@@ -25,7 +25,7 @@ function Offer({ offer, stamp, onAnswered, onExpired }) {
         <strong>New delivery request</strong>
         <span className={`pill ${left <= 30 ? 'pill-failed' : 'pill-wait'}`} role="timer">{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} left</span>
       </div>
-      <p><strong>Pick up from {r.name}</strong>{r.address ? `, ${r.address}` : ''}</p>
+      <p><strong>Pick up at {r.address ?? 'the pickup point on your map'}</strong></p>
       <p className="small">About <strong>{offer.eta_minutes} min</strong> to reach the restaurant ({offer.distance_km} km) · Delivery fee {formatMoney(offer.delivery_fee)}</p>
       <p className="muted small">{offer.auto ? 'The previous rider did not accept, so this came to you next.' : 'The restaurant chose you.'} If you do not answer in time it goes to the next rider. The customer&apos;s details appear after you accept.</p>
       <div className="inline-actions">

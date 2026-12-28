@@ -58,7 +58,6 @@ export default function OrderPage() {
   if (state === 'missing') return <EmptyState title="Order not found"><Link to="/">Back to the menu</Link></EmptyState>;
 
   const pay = one(order.payments); // one payment per order
-  const restaurant = one(order.restaurants);
   const closing = CLOSED.includes(order.order_status)
     ? [...(order.order_status_history ?? [])].filter((h) => h.to_status === order.order_status).sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
     : null;
@@ -67,7 +66,6 @@ export default function OrderPage() {
   return (
     <section>
       <div className="order-head"><h1>Order #{order.id}</h1><LiveBadge status={live} /></div>
-      {restaurant && <p className="muted">From <Link to={`/r/${restaurant.slug}`}>{restaurant.name}</Link></p>}
       <OrderStatusTrack status={order.order_status} />
       {['confirmed', 'preparing', 'ready_for_delivery', 'out_for_delivery'].includes(order.order_status) && <DeliveryStage orderId={order.id} orderStatus={order.order_status} />}
       {order.order_status === 'out_for_delivery' && (

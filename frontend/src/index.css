@@ -143,9 +143,6 @@ a.tab.active { color: #fff; }
 .small { font-size: .9rem; }
 .search { display: block; margin-bottom: 16px; }
 .search input { width: 100%; max-width: 480px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
-.restaurant-card { text-decoration: none; color: inherit; }
-.restaurant-card:hover { border-color: var(--brand); }
-.restaurant-closed { opacity: .6; filter: grayscale(.7); }
 .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .8rem; font-weight: 600; }
 .tag-open { background: #dff3e4; color: #1d6b34; }
 .tag-closed { background: #eee; color: #555; }
@@ -251,3 +248,4 @@ a.tab.active { color: #fff; }
 .dish-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .9rem; }
 .home-more { text-align: center; margin: 24px 0 8px; }
 @media (max-width: 560px) { .home-hero { padding: 36px 20px; } }
+.dish-reviews { align-self: flex-start; padding: 0; }

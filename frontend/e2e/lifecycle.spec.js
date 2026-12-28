@@ -7,6 +7,18 @@ import { amounts, openAs, orderCard } from './helpers.js';
 //   admin approves the review (visible on the menu) and then HIDES it again -> admin deletes the area.
 // The test order itself stays in the database (marked "E2E TEST"). Everything public is undone at the end.
 
+// Restaurant pages are gone, so a dish is found on the home page by searching its name.
+// E2E_FOOD = the name of a dish that belongs to the e2e restaurant (and no other restaurant).
+const FOOD = process.env.E2E_FOOD;
+async function openDish(page) {
+  if (!FOOD) throw new Error('Missing E2E_FOOD: the name of a dish at the e2e restaurant (see .env.e2e.example).');
+  await page.goto('/');
+  await page.getByPlaceholder(/Search dishes/).fill(FOOD);
+  const card = page.locator('article.dish-card', { hasText: FOOD }).first();
+  await expect(card).toBeVisible();
+  return card;
+}
+
 test.describe.configure({ mode: 'serial' });
 
 const stamp = Date.now();
@@ -68,9 +80,7 @@ test('admin adds a delivery area', async () => {
 
 test('customer orders into that area (cash on delivery)', async () => {
   const { page } = people.customer;
-  await page.goto('/r/restaurant');
-  const card = page.locator('article').first();
-  await expect(card).toBeVisible();
+  const card = await openDish(page);
   s.food = (await card.locator('h3').innerText()).trim();
   // Wait for the server's answer, not for the "Added ✓" label (it shows for only 1.5 seconds, so a slow page can miss it).
   const added = page.waitForResponse((r) => r.url().includes('/rpc/add_to_cart') && r.ok());
@@ -185,10 +195,8 @@ test('customer rates the order and reviews the food', async () => {
 
 test('an unapproved review is not public; the order rating stays private', async () => {
   const { page } = people.visitor;
-  await page.goto('/r/restaurant');
-  const card = page.locator('article', { hasText: s.food });
-  await expect(card).toBeVisible();
-  const reviews = card.getByRole('button', { name: /\d+ reviews?/ });
+  const card = await openDish(page);
+  const reviews = card.getByRole('button', { name: /^Reviews$/ });
   if (await reviews.count()) {
     await reviews.click();
     await expect(card.getByText('Loading reviews…')).toHaveCount(0);
@@ -208,9 +216,8 @@ test('admin approves the review and it appears on the menu; staff see the order 
   await expect(admin.getByText(MARKER).first()).toBeVisible(); // the private order rating shows lower on the page
 
   const visitor = people.visitor.page;
-  await visitor.goto('/r/restaurant');
-  const card = visitor.locator('article', { hasText: s.food });
-  await card.getByRole('button', { name: /\d+ reviews?/ }).click();
+  const card = await openDish(visitor);
+  await card.getByRole('button', { name: /^Reviews$/ }).click();
   await expect(card.getByText(MARKER)).toBeVisible();
 
   const staff = people.staff.page;
@@ -230,10 +237,8 @@ test('admin hides the review again so it is not left on the live menu', async ()
   s.approved = false;
 
   const visitor = people.visitor.page;
-  await visitor.goto('/r/restaurant');
-  const menuCard = visitor.locator('article', { hasText: s.food });
-  await expect(menuCard).toBeVisible();
-  const reviews = menuCard.getByRole('button', { name: /\d+ reviews?/ });
+  const menuCard = await openDish(visitor);
+  const reviews = menuCard.getByRole('button', { name: /^Reviews$/ });
   if (await reviews.count()) {
     await reviews.click();
     await expect(menuCard.getByText('Loading reviews…')).toHaveCount(0);

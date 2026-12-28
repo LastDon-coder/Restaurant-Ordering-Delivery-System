@@ -2,37 +2,34 @@ import { expect, test } from '@playwright/test';
 
 // No login needed. Safe checks of the public site.
 
-test('the restaurant list loads and opens a menu', async ({ page }) => {
+test('the home page loads the public dish menu (no restaurant names)', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Order from a restaurant' })).toBeVisible();
-  await page.locator('a.restaurant-card').first().click();
-  await expect(page).toHaveURL(/\/r\//);
-  await expect(page.locator('article').first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Great food');
+  await expect(page.locator('article.dish-card').first()).toBeVisible();
+  await expect(page.getByText(/from every kitchen near you/i)).toBeVisible();
 });
 
-test('each restaurant page has its own title, canonical link and description; private pages are noindex', async ({ page }) => {
+test('the home page has its own title, canonical link and description; private pages are noindex', async ({ page }) => {
   await page.goto('/');
-  await page.locator('a.restaurant-card').first().click();
-  await expect(page).toHaveURL(/\/r\//);
-  const name = (await page.getByRole('heading', { level: 1 }).first().textContent()).trim();
-  await expect(page).toHaveTitle(new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: order online \\| `));
-  const slug = new URL(page.url()).pathname;
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`${slug}$`));
+  await expect(page).toHaveTitle(/^Vmart/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/$/);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.+/);
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);          // public page: indexable
   await page.goto('/cart');                                                   // redirects to /login, which is noindex
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
 });
 
-test('searching restaurants with no match shows an empty state', async ({ page }) => {
+test('searching dishes with no match shows an empty state', async ({ page }) => {
   await page.goto('/');
-  await page.getByPlaceholder('Search restaurants by name').fill('zzzz-no-such-place');
-  await expect(page.getByText('No restaurant matches your search')).toBeVisible();
+  await page.getByPlaceholder(/Search dishes/).fill('zzzz-no-such-dish');
+  await expect(page.getByText('No dishes match your search')).toBeVisible();
 });
 
-test('an unknown restaurant shows not found', async ({ page }) => {
+test('old restaurant and nearby links go to the home page', async ({ page }) => {
   await page.goto('/r/does-not-exist');
-  await expect(page.getByText('Restaurant not found')).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goto('/nearby');
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('logged-out visitors are sent to the login page', async ({ page }) => {

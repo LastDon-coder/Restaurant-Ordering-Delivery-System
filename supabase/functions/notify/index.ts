@@ -4,7 +4,8 @@
 // send mail that was already due, so spamming the URL costs nothing but a database query. (No secret to leak.)
 // Needs these Edge Function secrets: RESEND_API_KEY, MAIL_FROM (e.g. Restaurant <orders@yourdomain.com>).
 // Optional: SITE_URL (links inside emails), RESTAURANT_NAME (the PLATFORM name, used for admin mail and old queued mail).
-// Phase 8: order mail names the restaurant it is about (sender name, subject, heading); platform mail uses the platform name.
+// Restaurant names are private: only the restaurant's own team mail ("new_order") carries the name. Customer and rider mail
+// (received, status, rider assigned) comes from the platform and never names the restaurant; riders get the pickup address only.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
@@ -51,18 +52,19 @@ function compose(row: Row) {
   const id = p.order_id
   const hi = row.to_name ? `Hi ${row.to_name},` : 'Hi,'
   const total = naira(p.total)
-  const rn: string | null = p.restaurant_name ? String(p.restaurant_name) : null
+  // Only the restaurant's own team may see its name. Customer and rider mail never carries it.
+  const rn: string | null = row.kind === 'new_order' && p.restaurant_name ? String(p.restaurant_name) : null
   const at = rn ? ` from ${rn}` : ''
   const sub = rn ? `${rn}: ` : ''
   const rest = rn ? [`Restaurant: ${rn}`] : []
   switch (row.kind) {
     case 'order_received':
       return { subject: `${sub}we received your order #${id}`, intro: `${hi} thank you for your order${at}. We have received it and will confirm it shortly.`,
-        facts: [...rest, ...(p.restaurant_phone ? [`Restaurant phone: ${p.restaurant_phone}`] : []), `Order #${id}`, `Total: ${total} (${payLabel(p.payment_method)})`, `Delivering to: ${p.address}`], items: p.items,
+        facts: [...rest, `Order #${id}`, `Total: ${total} (${payLabel(p.payment_method)})`, `Delivering to: ${p.address}`], items: p.items,
         link: `${SITE}/orders/${id}`, linkLabel: 'Track your order' }
     case 'order_status': {
       const s = p.status
-      const msg = s === 'confirmed' ? `${rn ?? 'The restaurant'} has confirmed your order.`
+      const msg = s === 'confirmed' ? 'Your order has been confirmed.'
         : s === 'preparing' ? 'Your food is being prepared.' : 'Your order is on its way to you.'
       const subj = s === 'confirmed' ? `Order #${id} is confirmed` : s === 'preparing' ? `Order #${id} is being prepared` : `Order #${id} is on its way`
       return { subject: `${sub}${subj}`, intro: `${hi} ${msg}`, facts: [...rest, `Order #${id}`, `Total: ${total} (${payLabel(p.payment_method)})`], items: [],
@@ -75,7 +77,7 @@ function compose(row: Row) {
         link: `${SITE}/restaurant/orders`, linkLabel: 'Open the orders page' }
     case 'rider_assigned':
       return { subject: `${sub}delivery assigned: order #${id}`, intro: `${hi} you have a new delivery${at}.`,
-        facts: [...(rn ? [`Pick up from: ${rn}${p.restaurant_address ? ', ' + p.restaurant_address : ''}`] : []), `Order #${id}`, `Deliver to: ${p.address}`, `Area: ${p.zone ?? 'Other area'}`,
+        facts: [...(p.restaurant_address ? [`Pick up at: ${p.restaurant_address}`] : []), `Order #${id}`, `Deliver to: ${p.address}`, `Area: ${p.zone ?? 'Other area'}`,
           `Customer: ${p.customer_first_name ?? ''}${p.customer_phone ? ' · ' + p.customer_phone : ''}`,
           p.payment_method === 'cash_on_delivery' ? `Collect cash: ${total}` : 'Already paid online: collect nothing'], items: [],
         link: `${SITE}/rider`, linkLabel: 'Open your deliveries' }
@@ -98,12 +100,11 @@ function compose(row: Row) {
   }
 }
 
-const ORDER_KINDS = ['order_received', 'order_status', 'new_order', 'rider_assigned']
 
 function render(row: Row) {
   const c = compose(row)
   // Order mail comes "from" the restaurant it is about; platform mail (applications, decisions) from the platform.
-  const brand = ORDER_KINDS.includes(row.kind) && row.payload.restaurant_name ? String(row.payload.restaurant_name) : NAME
+  const brand = row.kind === 'new_order' && row.payload.restaurant_name ? String(row.payload.restaurant_name) : NAME
   const text = [c.intro, '', ...c.facts, ...(c.items.length ? ['', itemsText(c.items)] : []), '', `${c.linkLabel}: ${c.link}`, '', brand].join('\n')
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#222;line-height:1.5">
 <h2 style="margin:0 0 12px">${esc(brand)}</h2>

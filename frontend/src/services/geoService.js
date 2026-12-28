@@ -22,22 +22,6 @@ export async function saveRestaurantPin(restaurantId, placeId, session) {
   return callFunction('geo/save-restaurant-pin', { restaurant_id: restaurantId, place_id: placeId, session });
 }
 
-// ---------- nearby restaurants (public) ----------
-export async function listNearbyRestaurants({ lat, lng, radiusKm = 5, cuisine = null, maxPrice = null, minRating = null, maxEta = null, sort = 'distance' }) {
-  const { data, error } = await supabase.rpc('list_nearby_restaurants', {
-    p_lat: lat, p_lng: lng, p_radius_km: radiusKm, p_cuisine: cuisine || null,
-    p_max_price: maxPrice || null, p_min_rating: minRating || null, p_max_eta: maxEta || null, p_sort: sort,
-  });
-  if (error) throw error;
-  return (data ?? []).map((r) => ({ ...r, rating_avg: r.rating_avg == null ? null : Number(r.rating_avg), rating_count: Number(r.rating_count) }));
-}
-
-export async function listCuisines() {
-  const { data, error } = await supabase.rpc('list_cuisines');
-  if (error) throw error;
-  return data ?? [];
-}
-
 // ---------- a restaurant's own listing (owner/manager) ----------
 export async function getRestaurantListing(restaurantId) {
   const { data, error } = await supabase.rpc('get_restaurant_listing', { p_restaurant: restaurantId });

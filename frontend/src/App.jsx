@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
-import NearbyPage from './pages/NearbyPage';
 import RestaurantDispatchPage from './pages/RestaurantDispatchPage';
 import AdminMenuPage from './pages/AdminMenuPage';
 import AdminRefundsPage from './pages/AdminRefundsPage';
@@ -30,7 +29,6 @@ import StaffOrdersPage from './pages/StaffOrdersPage';
 import PaymentCallbackPage from './pages/PaymentCallbackPage';
 import LoginPage from './pages/LoginPage';
 import HomePage from './pages/HomePage';
-import RestaurantPage from './pages/RestaurantPage';
 import NotFoundPage from './pages/NotFoundPage';
 import RegisterPage from './pages/RegisterPage';
 
@@ -39,8 +37,8 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
-        <Route path="nearby" element={<NearbyPage />} />
-        <Route path="r/:slug" element={<RestaurantPage />} />
+        <Route path="nearby" element={<Navigate to="/" replace />} />
+        <Route path="r/:slug" element={<Navigate to="/" replace />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="set-password" element={<SetPasswordPage />} />

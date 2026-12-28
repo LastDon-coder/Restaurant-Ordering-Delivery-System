@@ -105,7 +105,6 @@ export default function CheckoutPage() {
   return (
     <section>
       <h1>Checkout</h1>
-      {cart.restaurant && <p className="muted">Ordering from <strong>{cart.restaurant.name}</strong></p>}
       <form onSubmit={onSubmit} className="form" noValidate>
         {formError && <p className="form-error" role="alert">{formError}</p>}
         {blocked && <p className="form-error" role="alert">Some items are unavailable. <Link to="/cart">Fix your cart</Link></p>}

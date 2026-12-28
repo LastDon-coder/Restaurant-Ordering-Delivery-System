@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { formatMoney } from '../utils/format';
 import { placeholderFoodImage } from '../utils/placeholderImage';
+import FoodReviews from './FoodReviews';
 
 // A dish on the public menu. It shows the food only: no restaurant name, link or address.
 export default function PublicFoodCard({ food }) {
@@ -12,6 +13,7 @@ export default function PublicFoodCard({ food }) {
   const [status, setStatus] = useState('idle'); // idle | adding | added
   const [error, setError] = useState('');
   const [imgFailed, setImgFailed] = useState(false);
+  const [showReviews, setShowReviews] = useState(false);
 
   useEffect(() => {
     if (status !== 'added') return undefined;
@@ -61,6 +63,10 @@ export default function PublicFoodCard({ food }) {
         {food.category && <span className="dish-tag">{food.category}</span>}
         <h3>{food.food_name}</h3>
         {food.description && <p className="muted dish-desc">{food.description}</p>}
+        <button type="button" className="text-link dish-reviews" aria-expanded={showReviews} onClick={() => setShowReviews((v) => !v)}>
+          {showReviews ? 'Hide reviews' : 'Reviews'}
+        </button>
+        {showReviews && <FoodReviews foodId={food.id} />}
         <div className="card-footer">
           <div>
             <p className="price">{formatMoney(food.price)}</p>

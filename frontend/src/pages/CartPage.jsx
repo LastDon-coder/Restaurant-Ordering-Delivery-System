@@ -20,13 +20,13 @@ export default function CartPage() {
   return (
     <section>
       <h1>Your carts</h1>
-      {carts.length > 1 && <p className="muted">You have food from {carts.length} restaurants. Each one is ordered, paid and delivered separately.</p>}
-      {carts.map((c) => <RestaurantCart key={c.restaurant.id} cart={c} />)}
+      {carts.length > 1 && <p className="muted">Your food comes from {carts.length} kitchens, so it is split into {carts.length} carts. Each cart is ordered, paid and delivered separately.</p>}
+      {carts.map((c, i) => <KitchenCart key={c.restaurant.id} cart={c} number={i + 1} total={carts.length} />)}
     </section>
   );
 }
 
-function RestaurantCart({ cart }) {
+function KitchenCart({ cart, number, total }) {
   const { busy, setQuantity, removeItem } = useCart();
   const [error, setError] = useState('');
 
@@ -40,8 +40,8 @@ function RestaurantCart({ cart }) {
 
   return (
     <div className="restaurant-cart">
-      <h2><Link to={`/r/${cart.restaurant.slug}`}>{cart.restaurant.name}</Link></h2>
-      {!cart.restaurant.is_open && <p className="form-error" role="status">This restaurant is closed right now. You can order when it opens.</p>}
+      {total > 1 && <h2>Cart {number} of {total}</h2>}
+      {!cart.restaurant.is_open && <p className="form-error" role="status">The kitchen for this cart is closed right now. You can order when it opens.</p>}
       {unavailable.length > 0 && (
         <p className="form-error" role="alert">
           {unavailable.map((i) => i.food_name).join(', ')} {unavailable.length > 1 ? 'are' : 'is'} no longer available. Remove{' '}
