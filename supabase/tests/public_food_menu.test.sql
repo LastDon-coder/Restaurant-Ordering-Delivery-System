@@ -40,7 +40,7 @@ begin
 
   j := public.list_public_foods(null, 'ZZ-RICE', null, null, null, 'newest', 60, 0);
   r := r || pg_temp.m('search by category ignores case and spaces and spans restaurants', jsonb_array_length(j->'items')=2);
-  j := public.list_public_foods('soup', null, null, null, null, 'newest', 60, 0);
+  j := public.list_public_foods('soup 100', null, null, null, null, 'newest', 60, 0);
   r := r || pg_temp.m('text search finds food by name', jsonb_array_length(j->'items')=1 and j->'items'->0->>'food_name'='Pepper Soup 100%');
   j := public.list_public_foods('100%', null, null, null, null, 'newest', 60, 0);
   r := r || pg_temp.m('a % in the search is literal text, not a wildcard', jsonb_array_length(j->'items')=1);

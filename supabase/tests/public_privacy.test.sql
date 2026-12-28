@@ -42,13 +42,16 @@ begin
   r := r || pg_temp.m('a customer sees no restaurant rows', n = 0);
   r := r || pg_temp.expect('a customer cannot call list_restaurants', 'select public.list_restaurants(null)', '42501');
   r := r || pg_temp.expect('a customer cannot call list_nearby_restaurants', 'select public.list_nearby_restaurants(4.8, 7.0, 5, null, null, null, null, ''distance'')', '42501');
-  perform public.add_to_cart(fa, 2);
+  r := r || pg_temp.expect('a customer can still add food to the cart', format('select public.add_to_cart(%s, 2)', fa), 'ok');
+  r := r || pg_temp.expect('adding the same food again adds to the quantity', format('select public.add_to_cart(%s, 1)', fa), 'ok');
   j := public.get_cart(ra);
-  r := r || pg_temp.m('the cart still works (items and totals)', jsonb_array_length(j->'items') = 1 and (j->'summary'->>'subtotal')::numeric = 1000);
+  r := r || pg_temp.m('the cart still works (items and totals)', jsonb_array_length(j->'items') = 1 and (j->'summary'->>'subtotal')::numeric = 1500);
   r := r || pg_temp.m('the cart carries the restaurant id and open state', (j->'restaurant'->>'id')::bigint = ra and (j->'restaurant'->>'is_open') is not null);
   r := r || pg_temp.m('the cart carries NO restaurant name or slug', not (j->'restaurant' ? 'name') and not (j->'restaurant' ? 'slug') and j::text !~* 'Secret|pp-alpha');
   j := public.get_carts();
   r := r || pg_temp.m('get_carts carries no restaurant name either', j::text !~* 'Secret|pp-alpha');
+
+  r := r || pg_temp.expect('a customer can still read delivery zones', 'select count(*) from public.delivery_zones', 'ok');
 
   -- riders: the functions no longer read the name or the phone
   perform pg_temp.as_su();
