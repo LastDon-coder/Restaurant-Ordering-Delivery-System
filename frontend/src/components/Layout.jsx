@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useCanonical } from '../hooks/useCanonical';
@@ -7,6 +7,9 @@ export default function Layout() {
   const { user, profile, role, loading, signOut } = useAuth();
   const { count } = useCart();
   useCanonical();
+  const { pathname } = useLocation();
+  // The platform admin gets their own dark layout (sidebar + top bar) instead of the customer header.
+  if (role === 'admin' && /^\/(admin|staff)(\/|$)/.test(pathname)) return <Outlet />;
 
   return (
     <>
@@ -32,7 +35,7 @@ export default function Layout() {
             {role === 'admin' && <NavLink to="/staff/orders">Orders</NavLink>}
             {role === 'staff' && <NavLink to="/restaurant/orders">Orders</NavLink>}
             {role === 'staff' && <NavLink to="/restaurant">My restaurant</NavLink>}
-            {role === 'admin' && <NavLink to="/admin/menu">Admin</NavLink>}
+            {role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
             {role === 'rider' && <NavLink to="/rider">Deliveries</NavLink>}
             {role === 'customer' && (
               <NavLink to="/cart" aria-label={`Cart, ${count} items`}>

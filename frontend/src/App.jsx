@@ -1,7 +1,9 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Outlet, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import RestaurantDispatchPage from './pages/RestaurantDispatchPage';
+import AdminLayout from './components/AdminLayout';
+import AdminDashboardPage from './pages/AdminDashboardPage';
 import AdminMenuPage from './pages/AdminMenuPage';
 import AdminRefundsPage from './pages/AdminRefundsPage';
 import AdminReconciliationPage from './pages/AdminReconciliationPage';
@@ -70,6 +72,8 @@ export default function App() {
           <Route path="staff/reviews" element={<StaffEntry to="/restaurant/reviews"><ReviewsPage /></StaffEntry>} />
         </Route>
         <Route element={<ProtectedRoute roles={['admin']} />}>
+          <Route element={<AdminLayout><Outlet /></AdminLayout>}>
+          <Route path="admin" element={<AdminDashboardPage />} />
           <Route path="admin/menu" element={<AdminMenuPage />} />
           <Route path="admin/delivery" element={<AdminDeliveryPage />} />
           <Route path="admin/reports" element={<AdminReportsPage />} />
@@ -77,6 +81,7 @@ export default function App() {
           <Route path="admin/payments-review" element={<AdminReconciliationPage />} />
           <Route path="admin/restaurants" element={<AdminRestaurantsPage />} />
           <Route path="admin/users" element={<AdminUsersPage />} />
+          </Route>
         </Route>
         <Route element={<ProtectedRoute roles={['rider']} />}>
           <Route path="rider" element={<RiderPage />} />
