@@ -142,7 +142,7 @@ export default function RestaurantDispatchPage() {
       {!restaurantLive && <p className="muted">Dispatch is available once your restaurant is approved.</p>}
       {pin === null && (
         <p className="form-error" role="status">
-          Your restaurant has no location yet, so riders cannot be ranked by distance. Set it under <Link to="/restaurant">Settings → Location on the map</Link>.
+          Your restaurant has no location yet, so riders cannot be ranked by distance. Set it under <Link to="/restaurant/settings">Settings → Location on the map</Link>.
         </p>
       )}
 

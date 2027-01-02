@@ -1,6 +1,7 @@
 import { Outlet, Navigate, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
+import RestaurantDashboardPage from './pages/RestaurantDashboardPage';
 import RestaurantDispatchPage from './pages/RestaurantDispatchPage';
 import AdminLayout from './components/AdminLayout';
 import AdminDashboardPage from './pages/AdminDashboardPage';
@@ -57,7 +58,8 @@ export default function App() {
         </Route>
         <Route element={<ProtectedRoute roles={['staff']} />}>
           <Route path="restaurant" element={<RestaurantShell />}>
-            <Route index element={<RestaurantSettingsPage />} />
+            <Route index element={<RestaurantDashboardPage />} />
+            <Route path="settings" element={<RestaurantSettingsPage />} />
             <Route path="orders" element={<StaffOrdersPage />} />
             <Route path="dispatch" element={<RestaurantDispatchPage />} />
             <Route path="reviews" element={<ReviewsPage />} />

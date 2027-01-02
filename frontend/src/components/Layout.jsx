@@ -8,8 +8,8 @@ export default function Layout() {
   const { count } = useCart();
   useCanonical();
   const { pathname } = useLocation();
-  // The platform admin gets their own dark layout (sidebar + top bar) instead of the customer header.
-  if (role === 'admin' && /^\/(admin|staff)(\/|$)/.test(pathname)) return <Outlet />;
+  // The platform admin and restaurant teams get their own dark layout (sidebar + top bar) instead of the customer header.
+  if ((role === 'admin' && /^\/(admin|staff)(\/|$)/.test(pathname)) || (role === 'staff' && /^\/restaurant(\/|$)/.test(pathname))) return <Outlet />;
 
   return (
     <>
